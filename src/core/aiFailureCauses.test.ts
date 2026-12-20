@@ -127,3 +127,50 @@ describe("classifyFailure (single source, mirrors SQL view precedence)", () => {
     });
   }
 });
+
+describe("classifyFailure standalone HTTP status tokens", () => {
+  const statuses = [
+    { code: "401", expected: "auth", reason: "Unauthorized" },
+    { code: "404", expected: "gone", reason: "Not Found" },
+    { code: "429", expected: "rate_limit", reason: "Too Many Requests" },
+  ] as const;
+
+  for (const { code, expected, reason } of statuses) {
+    const mustMatch = [
+      `OpenRouter request failed: ${code} ${reason}`,
+      `HTTP ${code}`,
+      `status: ${code}`,
+      `status code ${code}`,
+      code,
+      `Error ${code}: invalid key`,
+    ];
+
+    for (const error of mustMatch) {
+      it(`${code} matches as a standalone status token: ${error}`, () => {
+        expect(classifyFailure(error)).toBe(expected);
+      });
+    }
+
+    const mustNotMatch = [
+      `token=ab${code}cd`,
+      `https://example.test/file?alt=media&token=3f1a-${code}b-9c`,
+      `(node:${code}4) [DEP0040] DeprecationWarning`,
+      `pid ${code}4`,
+      `id 1${code}23`,
+    ];
+
+    for (const error of mustNotMatch) {
+      it(`${code} does not match inside tokens, PIDs, hex, or longer numbers: ${error}`, () => {
+        expect(classifyFailure(error)).toBe("other");
+      });
+    }
+  }
+
+  it("pure 402 remains other", () => {
+    expect(
+      classifyFailure(
+        "Failed to fetch image https://example.test/a.jpg: 402 Payment Required"
+      )
+    ).toBe("other");
+  });
+});
