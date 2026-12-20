@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDbPool } from "@/server/db";
+import { formatSignedYear } from "@/core/signedYear";
 import {
   fetchEventLeaderboard,
   fetchEventModeBreakdown,
@@ -75,7 +76,7 @@ export default async function EventDrilldownPage({
         <div>
           <h1 className="ops-h1">{event.title}</h1>
           <p className="ops-pagesub">
-            Year: {event.event_year} · {aiCount} AI · {humanCount} Human
+            Year: {formatSignedYear(event.event_year)} · {aiCount} AI · {humanCount} Human
           </p>
         </div>
       </header>

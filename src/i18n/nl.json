@@ -623,7 +623,6 @@
     "connection_not_ready": "Verbinding is nog niet klaar — wacht even",
     "load_session_timed_out": "De sessie laden duurde te lang. Probeer het opnieuw.",
     "failed_start_game": "Spel starten mislukt",
-    "bc_suffix": "v.Chr.",
     "decade_suffix": "'s",
     "tier_century_label": "EEUW",
     "tier_decade_label": "DECENNIUM",

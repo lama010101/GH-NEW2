@@ -623,7 +623,6 @@
     "connection_not_ready": "Verbindung noch nicht bereit — bitte warten",
     "load_session_timed_out": "Das Laden der Sitzung hat ein Zeitlimit überschritten. Bitte erneut versuchen.",
     "failed_start_game": "Spiel konnte nicht gestartet werden",
-    "bc_suffix": "v. Chr.",
     "decade_suffix": "er",
     "tier_century_label": "JAHRHUNDERT",
     "tier_decade_label": "JAHRZEHNT",

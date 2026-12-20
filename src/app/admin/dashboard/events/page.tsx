@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getDbPool } from "@/server/db";
+import { formatSignedYear } from "@/core/signedYear";
 import { fetchEventsList, type EventListRow } from "../queries";
 import { EventsFilters } from "./EventsFilters";
 import { RecordDrawer, type DrawerField } from "../components/RecordDrawer";
@@ -92,7 +93,7 @@ export default async function EventsListPage({
   const drawerFields: DrawerField[] | undefined = drawerRow
     ? [
         { label: "Event ID", value: drawerRow.id, mono: true },
-        { label: "Year", value: drawerRow.event_year },
+        { label: "Year", value: formatSignedYear(drawerRow.event_year) },
         { label: "Total plays", value: drawerRow.total_plays.toLocaleString() },
         { label: "Human plays", value: drawerRow.human_plays.toLocaleString() },
         { label: "AI plays", value: drawerRow.ai_plays.toLocaleString() },
@@ -179,7 +180,7 @@ export default async function EventsListPage({
                     </Link>
                   </td>
                   <td className="num" data-label="Year">
-                    {row.event_year}
+                    {formatSignedYear(row.event_year)}
                   </td>
                   <td className="num" data-label="Avg XP">
                     {toNumber(row.avg_xp).toFixed(1)}

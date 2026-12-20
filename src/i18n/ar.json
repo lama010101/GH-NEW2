@@ -623,7 +623,6 @@
     "connection_not_ready": "الاتصال غير جاهز — يرجى الانتظار",
     "load_session_timed_out": "انتهت مهلة تحميل الجلسة. يرجى المحاولة مرة أخرى.",
     "failed_start_game": "فشل بدء اللعبة",
-    "bc_suffix": "ق.م",
     "decade_suffix": "ات",
     "tier_century_label": "قرن",
     "tier_decade_label": "عقد",

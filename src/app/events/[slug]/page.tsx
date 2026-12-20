@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { fetchSeoEventBySlug, fetchRelatedSeoEvents, fetchAllEligibleSlugs } from "@/server/seoEvents";
 import { SITE_ORIGIN, BRAND_NAME } from "@/core/brand";
+import { formatSignedYear } from "@/core/signedYear";
 import { defaultLocale, LOCALE_COOKIE, locales, type Locale } from "@/i18n/config";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { EventCard } from "../EventCard";
@@ -46,9 +47,10 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   }
 
   const place = event.location.name || event.location.country || "an unknown location";
-  const title = `${event.title} (${event.year}) | ${BRAND_NAME}`;
+  const yearLabel = formatSignedYear(event.year);
+  const title = `${event.title} (${yearLabel}) | ${BRAND_NAME}`;
   const description = truncate(
-    event.description || `${event.title} — ${event.year}, ${place}. Learn the story behind this historical event.`,
+    event.description || `${event.title} — ${yearLabel}, ${place}. Learn the story behind this historical event.`,
     160
   );
   const canonical = `${SITE_ORIGIN}/events/${event.slug}`;
@@ -102,7 +104,7 @@ export default async function EventDetailPage({ params }: EventPageProps) {
     "@type": "Event",
     name: event.title,
     description: event.description,
-    startDate: String(event.year),
+    startDate: formatSignedYear(event.year),
     url: canonical,
     ...(event.imageUrl ? { image: [event.imageUrl] } : {}),
     location: {
@@ -164,7 +166,7 @@ export default async function EventDetailPage({ params }: EventPageProps) {
         <h1 className={styles.pageTitle}>{event.title}</h1>
 
         <div className={styles.metaRow}>
-          <span className={`${styles.metaPill} ${styles.metaPillAccent}`}>{event.year}</span>
+          <span className={`${styles.metaPill} ${styles.metaPillAccent}`}>{formatSignedYear(event.year)}</span>
           <span className={`${styles.metaPill} ${styles.metaPillAccent}`}>{place}</span>
           {event.category ? <span className={styles.metaPill}>{event.category}</span> : null}
         </div>

@@ -20,6 +20,7 @@ import { AiContentNotice } from "@/components/AiContentNotice";
 import { supabaseBrowser, readSession } from "@/core/supabaseBrowser";
 import { forceClearAuthStorage, updateCachedDisplayName, updateCachedAvatarUrl } from "@/core/identity";
 import { computeTimeRemaining } from "@/core/competeUtils";
+import { formatSignedYear } from "@/core/signedYear";
 import { PracticeSettingsModal, type PracticeModalSettings } from "@/components/practice/PracticeSettingsModal";
 import { savePracticeSettings } from "@/components/practice/practiceSettings";
 import {
@@ -710,7 +711,7 @@ export default function PracticeGamePage() {
               <div className={pageStyles.submitOverlayRow}>
                 <span className={pageStyles.submitOverlayLabel}>{t('your_year')}</span>
                 <span className={pageStyles.submitOverlayValue}>
-                  {guessYear !== null ? guessYear : '—'}
+                  {guessYear !== null ? formatSignedYear(guessYear) : '—'}
                 </span>
               </div>
             </div>

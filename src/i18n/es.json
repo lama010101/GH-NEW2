@@ -623,7 +623,6 @@
     "connection_not_ready": "La conexión no está lista — espera un momento",
     "load_session_timed_out": "El tiempo de carga de la sesión se agotó. Inténtalo de nuevo.",
     "failed_start_game": "Error al iniciar la partida",
-    "bc_suffix": "a. C.",
     "decade_suffix": "s",
     "tier_century_label": "SIGLO",
     "tier_decade_label": "DÉCADA",

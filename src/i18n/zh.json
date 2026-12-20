@@ -623,7 +623,6 @@
     "connection_not_ready": "连接尚未就绪 — 请稍候",
     "load_session_timed_out": "会话加载超时。请重试。",
     "failed_start_game": "启动游戏失败",
-    "bc_suffix": "公元前",
     "decade_suffix": "年代",
     "tier_century_label": "世纪",
     "tier_decade_label": "年代",
