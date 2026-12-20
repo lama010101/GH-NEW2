@@ -149,7 +149,7 @@ type DbEvent = {
 };
 
 const STATUS_TARGET: Record<string, number> = { validated: 60, draft: 40 };
-const BCE_MIN = 5;
+const NEGATIVE_YEAR_MIN = 5;
 const PRE1000_MIN = 10;
 
 function sampleEvents(all: DbEvent[], limit: number, rng: () => number) {
@@ -163,7 +163,7 @@ function sampleEvents(all: DbEvent[], limit: number, rng: () => number) {
   const picked: DbEvent[] = [];
   const pickedIds = new Set<string>();
   const counts: Record<string, number> = { validated: 0, draft: 0 };
-  let bce = 0;
+  let negativeYearCount = 0;
   let pre1000 = 0;
 
   const tryPick = (e: DbEvent): boolean => {
@@ -172,17 +172,17 @@ function sampleEvents(all: DbEvent[], limit: number, rng: () => number) {
     picked.push(e);
     pickedIds.add(e.id);
     counts[e.status] = (counts[e.status] ?? 0) + 1;
-    if (e.event_year < 0) bce += 1;
+    if (e.event_year < 0) negativeYearCount += 1;
     if (e.event_year < 1000) pre1000 += 1;
     return true;
   };
 
-  // pass 1: BCE quota first
+  // pass 1: negative-year quota first
   for (const e of order) {
-    if (bce >= BCE_MIN) break;
+    if (negativeYearCount >= NEGATIVE_YEAR_MIN) break;
     if (e.event_year < 0) tryPick(e);
   }
-  // pass 2: pre-1000 quota (BCE picks already count toward it)
+  // pass 2: pre-1000 quota (negative-year picks already count toward it)
   for (const e of order) {
     if (pre1000 >= PRE1000_MIN) break;
     if (e.event_year < 1000) tryPick(e);
@@ -193,7 +193,7 @@ function sampleEvents(all: DbEvent[], limit: number, rng: () => number) {
   const quotas = {
     validated: { requested: target.validated, achieved: counts.validated ?? 0 },
     draft: { requested: target.draft, achieved: counts.draft ?? 0 },
-    event_year_lt_0: { requested: BCE_MIN, achieved: bce },
+    event_year_lt_0: { requested: NEGATIVE_YEAR_MIN, achieved: negativeYearCount },
     event_year_lt_1000: { requested: PRE1000_MIN, achieved: pre1000 },
   };
   return { picked, quotas };

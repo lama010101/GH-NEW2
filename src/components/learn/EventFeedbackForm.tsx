@@ -20,6 +20,7 @@ import {
   type FeedbackImageReason,
   type FeedbackSubmissionItem,
 } from "@/core/eventFeedback";
+import { formatSignedYear } from "@/core/signedYear";
 import styles from "./ReportEventForm.module.css";
 
 type Canonical = EventLearnResponse["canonical"];
@@ -54,7 +55,7 @@ function canonicalText(canonical: Canonical, field: TextField): string {
     case "title":
       return canonical.title;
     case "year":
-      return String(canonical.year);
+      return formatSignedYear(canonical.year);
     case "location":
       return canonical.locationName ?? "";
     case "description":
@@ -82,7 +83,7 @@ export function EventFeedbackForm({
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<TextField, string>>(() => ({
     title: canonical.title,
-    year: String(canonical.year),
+    year: formatSignedYear(canonical.year),
     location: canonical.locationName ?? "",
     description: canonical.description ?? "",
   }));
@@ -104,7 +105,7 @@ export function EventFeedbackForm({
     setOpen(false);
     setValues({
       title: canonical.title,
-      year: String(canonical.year),
+      year: formatSignedYear(canonical.year),
       location: canonical.locationName ?? "",
       description: canonical.description ?? "",
     });

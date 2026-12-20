@@ -623,7 +623,6 @@
     "connection_not_ready": "Conexão não está pronta — aguarde",
     "load_session_timed_out": "O carregamento da sessão expirou. Tente novamente.",
     "failed_start_game": "Falha ao iniciar jogo",
-    "bc_suffix": "a.C.",
     "decade_suffix": "é",
     "tier_century_label": "SÉCULO",
     "tier_decade_label": "DÉCADA",

@@ -49,18 +49,208 @@ const KNOWN_FAILING: Record<string, { todo: string; reason: string }> = {
     reason:
       "origin/main still contains explicit fallbackSnapshot re-fetch/apply paths and one reload-then-broadcast path in partykit/server.ts; removing those recovery paths is product-code migration outside this guardrails phase.",
   },
-  [RULE3_ID]: {
-    todo: "EDQ-TODO-SIGNED-YEARS-LEGACY-NOTATION",
-    reason:
-      "origin/main still contains legacy era notation in year parsing tests/comments and generation-era bucket labels; product-code migration is outside this guardrails phase.",
-  },
 };
 
-// Signed-year notation allowlist. Currently empty by design: no exception has
-// been approved in the dispatch. Future entries must be line-specific and each
-// must carry a reason comment explaining why recognizing legacy input notation
-// is required rather than emitting it.
-const SIGNED_YEAR_ALLOWLIST: ReadonlyArray<{ path: string; line: number; reason: string }> = [];
+// Signed-year notation allowlist. Entries are line-specific and each reason
+// records why legacy input notation is still required, or which explicitly
+// deferred ownership/renaming decision covers the line.
+const SIGNED_YEAR_ALLOWLIST: ReadonlyArray<{ path: string; line: number; reason: string }> = [
+  {
+    path: "src/core/aiDeduction.ts",
+    line: 90,
+    reason: "production parser of external source text must recognize legacy input notation rather than emit it",
+  },
+  {
+    path: "src/core/aiDeduction.ts",
+    line: 96,
+    reason: "production parser of external source text must recognize legacy input notation rather than emit it",
+  },
+  {
+    path: "src/core/factLock.ts",
+    line: 45,
+    reason: "internal era-bucket key; rename needs persistence analysis, tracked as EDQ-TODO-ERA-BUCKET-RENAME",
+  },
+  {
+    path: "src/core/factLock.ts",
+    line: 57,
+    reason: "internal era-bucket key; rename needs persistence analysis, tracked as EDQ-TODO-ERA-BUCKET-RENAME",
+  },
+  {
+    path: "src/core/factLock.ts",
+    line: 67,
+    reason: "internal era-bucket key; rename needs persistence analysis, tracked as EDQ-TODO-ERA-BUCKET-RENAME",
+  },
+  {
+    path: "src/core/factLock.ts",
+    line: 252,
+    reason: "production parser of external source text must recognize legacy input notation rather than emit it",
+  },
+  {
+    path: "src/core/factLock.ts",
+    line: 262,
+    reason: "production parser of external source text must recognize legacy input notation rather than emit it",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 102,
+    reason: "internal era-bucket key; rename needs persistence analysis, tracked as EDQ-TODO-ERA-BUCKET-RENAME",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 120,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 121,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 122,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 129,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 203,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 204,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 205,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 210,
+    reason: "internal era-bucket key; rename needs persistence analysis, tracked as EDQ-TODO-ERA-BUCKET-RENAME",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 454,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 456,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 468,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 478,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/factLock.test.ts",
+    line: 496,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/eventCorrections.test.ts",
+    line: 195,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/eventCorrections.test.ts",
+    line: 198,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/eventCorrections.test.ts",
+    line: 200,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/eventCorrections.test.ts",
+    line: 202,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/aiDeduction.test.ts",
+    line: 127,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/aiDeduction.test.ts",
+    line: 138,
+    reason: "load-bearing parser test assertion proves legacy input notation is removed; parser behavior unchanged",
+  },
+  {
+    path: "src/core/aiDeduction.test.ts",
+    line: 210,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/aiDeduction.test.ts",
+    line: 211,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/aiDeduction.test.ts",
+    line: 212,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "src/core/aiDeduction.test.ts",
+    line: 213,
+    reason: "load-bearing parser test fixture for external source text; parser behavior unchanged",
+  },
+  {
+    path: "scripts/generation/harvest-wikidata.ts",
+    line: 379,
+    reason: "internal era-bucket key; rename needs persistence analysis, tracked as EDQ-TODO-ERA-BUCKET-RENAME",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.ts",
+    line: 17,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.ts",
+    line: 20,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.test.tsx",
+    line: 64,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.test.tsx",
+    line: 65,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.test.tsx",
+    line: 66,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.test.tsx",
+    line: 127,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+  {
+    path: "src/app/admin/dashboard/generator/formatCandidates.test.tsx",
+    line: 128,
+    reason: "overlap guard: PR #526 owns this file; migrate legacy rendering after it lands",
+  },
+];
 
 type SecretPatternClass =
   | "PRIVATE_KEY_BEGIN"
@@ -362,11 +552,15 @@ function checkSnapshotRule(files: SourceFile[]): RuleResult {
 }
 
 function signedYearScope(path: string): boolean {
+  if (path.startsWith("src/app/prototype/")) return false;
   return (
     path.startsWith("src/core/") ||
+    path.startsWith("src/app/") ||
+    path.startsWith("src/components/") ||
+    path.startsWith("src/i18n/") ||
     path.startsWith("scripts/generation/") ||
     path.startsWith("scripts/factcheck/") ||
-    path.startsWith("src/app/api/") ||
+    path.startsWith("scripts/event-quality/") ||
     baseName(path).toLowerCase().includes("prompt")
   );
 }

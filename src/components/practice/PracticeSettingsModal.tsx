@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { TIMER_MIN_SEC, TIMER_MAX_SEC } from "@/core/types";
 import { ImageButton } from "@/components/shared/ImageButton";
 import { ERA_STOCK_IMAGES, REGION_STOCK_IMAGES } from "@/core/useEraRegionImages";
+import { formatSignedYear } from "@/core/signedYear";
 import lobbyStyles from "@/components/compete/LobbySection.module.css";
 import modalStyles from "./PracticeSettingsModal.module.css";
 
@@ -18,7 +19,7 @@ export type PracticeModalSettings = {
 
 type EraId = "ancient" | "medieval" | "earlymodern" | "modern" | "contemporary";
 const ERAS: { id: EraId; label: string; span: string; icon: string; stockImg: string; yearMin: number; yearMax: number }[] = [
-  { id: "ancient",      label: "Ancient",       span: "-3000 – 476",  icon: "🏛️", stockImg: ERA_STOCK_IMAGES.ancient,      yearMin: -3000, yearMax: 476  },
+  { id: "ancient",      label: "Ancient",       span: formatSignedYear(-3000, 476),  icon: "🏛️", stockImg: ERA_STOCK_IMAGES.ancient,      yearMin: -3000, yearMax: 476  },
   { id: "medieval",     label: "Medieval",      span: "476 – 1492",   icon: "⚔️", stockImg: ERA_STOCK_IMAGES.medieval,     yearMin: 476,   yearMax: 1492 },
   { id: "earlymodern",  label: "Early Modern",  span: "1492 – 1789",  icon: "⛵", stockImg: ERA_STOCK_IMAGES.earlymodern,  yearMin: 1492,  yearMax: 1789 },
   { id: "modern",       label: "Modern",        span: "1789 – 1945",  icon: "🏭", stockImg: ERA_STOCK_IMAGES.modern,       yearMin: 1789,  yearMax: 1945 },

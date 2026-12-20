@@ -44,13 +44,13 @@ export type VerificationStatus =
 // ─────────────────────────────────────────────────────────────────────────────
 // parseWikidataTime — Wikidata timevalue -> event-year integer.
 //
-// BCE CONVENTION (empirical, EDQ-BUILD-WIKIDATA-VERIFY-1026-001-A):
-// Wikidata's JSON "time" field serializes BCE years as -(N) for N BCE — the
+// NEGATIVE-YEAR CONVENTION (empirical, EDQ-BUILD-WIKIDATA-VERIFY-1026-001-A):
+// Wikidata's JSON "time" field serializes negative years as -(N) — the
 // SAME 1-based convention as events.event_year. Verified against three
 // unambiguous events (Action API, 2026-10-27):
-//   Battle of Carrhae (53 BC)      Q205887  P585 "-0053-06-09T00:00:00Z" p11
-//   Assassination of Caesar (44BC) Q1025466 P585 "-0044-03-15T00:00:00Z" p11
-//   Battle of Gaugamela (331 BC)   Q179670  P585 "-0331-10-01T00:00:00Z" p11
+//   Battle of Carrhae (year -53)      Q205887  P585 "-0053-06-09T00:00:00Z" p11
+//   Assassination of Caesar (year -44) Q1025466 P585 "-0044-03-15T00:00:00Z" p11
+//   Battle of Gaugamela (year -331)   Q179670  P585 "-0331-10-01T00:00:00Z" p11
 // and corroborated by Q827612 (Jugurthine War) P580 "-0111" / P582 "-0105".
 // Therefore wdYear is used DIRECTLY: -N -> event_year -N. Serialized year 0
 // is ambiguous under this convention and is rejected (null -> no_wd_date)

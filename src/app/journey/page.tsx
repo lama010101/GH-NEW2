@@ -32,8 +32,8 @@ import {
   journeyStageEraKey,
   journeyStageIconFile,
   journeyStageNameParts,
-  journeyYearLabel,
 } from "@/core/journeyRules";
+import { formatSignedYear } from "@/core/signedYear";
 import TopBar from "@/components/layout/TopBar";
 import { NavModal } from "@/components/NavModal";
 import { MiniRing } from "@/components/compete/RoundCompleteSection";
@@ -476,10 +476,10 @@ export default function JourneyPage() {
               const timerLabel = `${Math.floor(timerSec / 60)}:${String(
                 timerSec % 60
               ).padStart(2, "0")}`;
-              const yearFrom = journeyYearLabel(
+              const yearFrom = formatSignedYear(
                 journeyMinEventYear(stage.stage_number, currentYear)
               );
-              const yearTo = journeyYearLabel(currentYear);
+              const yearTo = formatSignedYear(currentYear);
               // HJ-UI-POLISH-035 — title is "Stage N · <era name>"; the
               // curated stage title/theme (when one exists) drops to the
               // subtitle line instead of duplicating the era.

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getDbPool } from "@/server/db";
+import { formatSignedYear } from "@/core/signedYear";
 
 export const dynamic = "force-dynamic";
 
@@ -197,7 +198,7 @@ export default async function EventFeedbackAdminPage({
           return (
             <section key={group.event_id} className="ops-panel-flush" style={{ marginBottom: 16, padding: 16 }}>
               <h2 style={{ marginTop: 0 }}>
-                {group.event_title ?? "Unknown event"} {group.event_year != null ? `(${group.event_year})` : ""}
+                {group.event_title ?? "Unknown event"} {group.event_year != null ? `(${formatSignedYear(group.event_year)})` : ""}
               </h2>
               <p style={{ color: "var(--ops-mute)" }}>
                 {group.total_count} claim{group.total_count === 1 ? "" : "s"} · fields: title {group.title_count}, year {group.year_count}, location {group.location_count}, description {group.description_count}, image {group.image_count}

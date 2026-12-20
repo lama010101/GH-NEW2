@@ -1571,7 +1571,7 @@ async function runHarvest(flags: Flags) {
   console.log(`pass1 evaluated candidates: ${ctx.rows.length}`);
 
   // 4. Relaxation round: relaxed eras whose cells are short re-query at
-  //    MIN_SITELINKS_RELAXED (BCE / 0-999 / 1000-1499 only).
+  //    MIN_SITELINKS_RELAXED (negative years / 0-999 / 1000-1499 only).
   let short = shortCells(ctx.rows, flags.target);
   const shortRelaxedEras = [...new Set([...short].map((k) => k.split("::")[0]))].filter(
     (e) => RELAXED_SITELINK_ERAS.has(e)

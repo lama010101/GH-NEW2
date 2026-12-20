@@ -26,6 +26,7 @@ import {
 import type { LearnClueItem, LearnMode } from "@/core/learnTypes";
 import { splitClueList } from "@/core/learnFormat";
 import { pointColor } from "@/core/learnMapColors";
+import { formatSignedYear } from "@/core/signedYear";
 import { useEventLearn } from "./useEventLearn";
 import { EventFeedbackForm } from "./EventFeedbackForm";
 import { DebriefSection } from "./DebriefSection";
@@ -82,9 +83,6 @@ export function EventLearnModal({
   }, [open, onClose]);
 
   if (!open) return null;
-
-  const yearLabel = (y: number): string =>
-    y < 0 ? `${Math.abs(y)} ${t("bc_suffix")}` : `${y}`;
 
   const data = state.status === "success" ? state.data : null;
   // Fetched description wins once loaded; the passed round description fills
@@ -186,7 +184,7 @@ export function EventLearnModal({
               debrief={data.debrief ?? null}
               yearItems={yearItems}
               locationItems={locationItems}
-              yearLabel={yearLabel}
+              yearLabel={formatSignedYear}
               distanceUnit={distanceUnit}
             />
           ) : null}
@@ -292,7 +290,7 @@ export function EventLearnModal({
                         aria-current={item.isCurrent ? "true" : undefined}
                       >
                         <span className={styles.tlYear}>
-                          {yearLabel(item.year)}
+                          {formatSignedYear(item.year)}
                         </span>
                         <span className={styles.tlDot} aria-hidden="true" />
                         <span className={styles.tlBody}>
@@ -328,7 +326,7 @@ export function EventLearnModal({
                   <div className={styles.mapWrap}>
                     <LearnLocationMap
                       points={mapPoints}
-                      yearLabel={yearLabel}
+                      yearLabel={formatSignedYear}
                       activeId={activeId}
                       onSelect={setActiveId}
                     />
@@ -353,7 +351,7 @@ export function EventLearnModal({
                           <span className={styles.pointDot} aria-hidden="true" />
                           <span className={styles.eventBody}>
                             <span className={styles.eventTitle}>
-                              {p.title} · {yearLabel(p.year)}
+                              {p.title} · {formatSignedYear(p.year)}
                             </span>
                             {p.location ? (
                               <span className={styles.eventLoc}>

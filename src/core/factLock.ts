@@ -10,11 +10,11 @@
 //   G1 notability/class  — P31 inside the allowed event-class set, no
 //                          fictional-entity class, sitelinks >= threshold
 //                          (MIN_SITELINKS, or MIN_SITELINKS_RELAXED for the
-//                          eras BCE / 0-999 / 1000-1499 only), enwiki sitelink.
+//                          eras for negative years / 0-999 / 1000-1499 only), enwiki sitelink.
 //   G2 date              — exactly one usable (non-deprecated) P585 or P580
 //                          claim, precision >= MIN_DATE_PRECISION, span to any
-//                          P582 end <= MAX_DATE_SPAN_YEARS. BCE via
-//                          parseWikidataTime (Wikidata -N == N BCE).
+//                          P582 end <= MAX_DATE_SPAN_YEARS. Negative years via
+//                          parseWikidataTime (Wikidata -N == signed year -N).
 //   G3 date support      — the year string appears in the en.wikipedia lead
 //                          extract AND in >= MIN_LANG_AGREEMENT leads among
 //                          {de,fr,es,ru,zh,pt,it,ja} that exist.
@@ -52,7 +52,7 @@ export const ERA_BUCKETS = [
 ] as const;
 export type EraBucket = (typeof ERA_BUCKETS)[number];
 
-/** Only these eras may use MIN_SITELINKS_RELAXED (spec: BCE, 0-999, 1000-1499). */
+/** Only these eras may use MIN_SITELINKS_RELAXED (spec: negative years, 0-999, 1000-1499). */
 export const RELAXED_SITELINK_ERAS: ReadonlySet<string> = new Set([
   "BCE",
   "0-999",
@@ -62,7 +62,7 @@ export const RELAXED_SITELINK_ERAS: ReadonlySet<string> = new Set([
 /** Non-English Wikipedia languages counted by G3 ("those that exist"). */
 export const SUPPORT_LANGS = ["de", "fr", "es", "ru", "zh", "pt", "it", "ja"] as const;
 
-/** Maps an event year (Wikidata convention: negative == BCE) to its era bucket. */
+/** Maps an event year (Wikidata convention: negative == signed negative year) to its era bucket. */
 export function eraForYear(year: number): EraBucket {
   if (year < 0) return "BCE";
   if (year <= 999) return "0-999";
@@ -243,8 +243,8 @@ function escapeRe(s: string): string {
 }
 
 /**
- * Surface forms of the year that may appear in prose. CE years match their
- * decimal string; BCE years (Wikidata -N == N BCE) match "N BC"/"N BCE" forms.
+ * Surface forms of the year that may appear in prose. Positive years match their
+ * decimal string; negative years (Wikidata -N == signed year -N) match legacy external-text forms.
  */
 export function yearNeedles(year: number): string[] {
   if (year > 0) return [String(year)];
@@ -253,7 +253,7 @@ export function yearNeedles(year: number): string[] {
 }
 
 /**
- * Per-language BCE/CE year markers for G3. `post` markers FOLLOW the digits
+ * Per-language positive/negative year markers for G3. `post` markers FOLLOW the digits
  * (latin + cyrillic scripts); `pre` markers PRECEDE them (zh/ja). Values are
  * regex fragments; the digit string is escaped via escapeRe per call and the
  * lead text is never interpolated into a pattern.
@@ -272,11 +272,11 @@ const YEAR_LANG_SPECS: Record<string, { post?: string; pre?: string }> = {
 
 /**
  * True when `text` contains the year as a standalone token (digit-bounded)
- * written in `lang`'s own era convention. BCE years (Wikidata -N == N BCE)
- * require that language's BCE marker — after the digits for post-marker
- * languages, before them for zh/ja. CE years reject a digit match that is
- * followed by a BCE marker of the same language, or (zh/ja) immediately
- * preceded by 前 / 公元前 / 紀元前 — so "216 BC" never confirms year 216.
+ * written in `lang`'s own era convention. Negative years (Wikidata -N == signed year -N)
+ * require that language's negative-era marker — after the digits for post-marker
+ * languages, before them for zh/ja. Positive years reject a digit match that is
+ * followed by a negative-era marker of the same language, or (zh/ja) immediately
+ * preceded by the language's negative-era marker — so legacy external negative-year text never confirms year 216.
  */
 export function containsYear(text: string, year: number, lang = "en"): boolean {
   const normalized = text.replace(/[\u00A0\u202F\u2009]/g, " ");

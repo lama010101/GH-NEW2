@@ -113,7 +113,7 @@ describe("factLock helpers", () => {
     expect(eraForYear(1950)).toBe("1950+");
   });
 
-  it("containsYear is digit-bounded and supports BCE forms", () => {
+  it("containsYear is digit-bounded and supports legacy negative-year input forms", () => {
     expect(containsYear("fought in 1066 near Hastings", 1066)).toBe(true);
     expect(containsYear("the year 11066 was different", 1066)).toBe(false);
     expect(containsYear("the year 10660 was different", 1066)).toBe(false);
@@ -122,7 +122,7 @@ describe("factLock helpers", () => {
     expect(yearNeedles(-53)).toContain("53 BC");
   });
 
-  it("containsYear normalizes NBSP/narrow/thin spaces before BCE/CE matching", () => {
+  it("containsYear normalizes NBSP/narrow/thin spaces before era-marker matching", () => {
     expect(containsYear("fought on 2 August 216\u00A0BC near Cannae", -216)).toBe(true);
     expect(containsYear("fought on 2 August 216\u202FBC near Cannae", -216)).toBe(true);
     expect(containsYear("fought on 2 August 216\u2009BC near Cannae", -216)).toBe(true);
@@ -190,14 +190,14 @@ describe("certifyFacts G1-G5", () => {
     expect(r.gates.G1.reason).toContain("p31_not_in_allowed_set");
   });
 
-  it("BCE year passes with 'N BC' extracts and relaxed sitelinks", () => {
+  it("negative year passes with legacy external-text extracts and relaxed sitelinks", () => {
     const r = certifyFacts(
       baseInput({
         entity: baseEntity({
           claims: {
             P585: [timeClaim("-0100-00-00T00:00:00Z", 9)],
           },
-          sitelinks: sitelinks(25), // relaxed floor for BCE
+          sitelinks: sitelinks(25), // relaxed floor for negative years
         }),
         extracts: {
           en: "The revolt began in 100 BC.",
@@ -450,7 +450,7 @@ describe("certifyFacts G1-G5", () => {
 });
 
 describe("containsYear language-aware era markers (EDQ-FIX-FACTLOCK-1123-830)", () => {
-  it("BCE -216 matches each language's native marker form", () => {
+  it("negative year -216 matches each language's native marker form", () => {
     expect(containsYear("fought in 216 BC", -216, "en")).toBe(true);
     expect(containsYear("fought in 216\u00A0BC", -216, "en")).toBe(true);
     expect(containsYear("fought in 216 B.C.", -216, "en")).toBe(true);
@@ -464,7 +464,7 @@ describe("containsYear language-aware era markers (EDQ-FIX-FACTLOCK-1123-830)", 
     expect(containsYear("カンナエの戦いは紀元前216年にあった", -216, "ja")).toBe(true);
   });
 
-  it("BCE -216 rejects wrong digits, CE markers and missing markers", () => {
+  it("negative year -216 rejects wrong digits, positive-era markers and missing markers", () => {
     expect(containsYear("fought in 1216 BC", -216, "en")).toBe(false);
     expect(containsYear("fought in 216 AD", -216, "en")).toBe(false);
     expect(containsYear("die Schlacht fand 216 n. Chr. statt", -216, "de")).toBe(false);
@@ -474,7 +474,7 @@ describe("containsYear language-aware era markers (EDQ-FIX-FACTLOCK-1123-830)", 
     expect(containsYear("坎尼战役发生于216年", -216, "zh")).toBe(false);
   });
 
-  it("CE year 216 rejects digits carrying a BCE marker", () => {
+  it("positive year 216 rejects digits carrying a negative-era marker", () => {
     expect(containsYear("in 216 BC", 216, "en")).toBe(false);
     expect(containsYear("216 v. Chr.", 216, "de")).toBe(false);
     expect(containsYear("in 216 AD", 216, "en")).toBe(true);
@@ -485,7 +485,7 @@ describe("containsYear language-aware era markers (EDQ-FIX-FACTLOCK-1123-830)", 
     expect(containsYear("公元216年", 216, "zh")).toBe(true);
   });
 
-  it("certifyFacts: BCE event passes G3 with en + 2 native support extracts", () => {
+  it("certifyFacts: negative-year event passes G3 with en + 2 native support extracts", () => {
     const r = certifyFacts(
       baseInput({
         entity: baseEntity({

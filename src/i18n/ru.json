@@ -623,7 +623,6 @@
     "connection_not_ready": "Соединение ещё не готово — подождите",
     "load_session_timed_out": "Время загрузки сессии истекло. Попробуйте ещё раз.",
     "failed_start_game": "Не удалось начать игру",
-    "bc_suffix": "до н.э.",
     "decade_suffix": "-е",
     "tier_century_label": "ВЕК",
     "tier_decade_label": "ДЕСЯТИЛЕТИЕ",

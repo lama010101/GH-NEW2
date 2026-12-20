@@ -7,7 +7,6 @@ import {
   journeyStageEraKey,
   journeyStageIconFile,
   journeyStageNameParts,
-  journeyYearLabel,
 } from "./journeyRules";
 
 describe("journeyRoundTimerSec", () => {
@@ -55,16 +54,6 @@ describe("journeyStageIconFile", () => {
   it("stage 6 → rank-02; stage 100 → rank-20", () => {
     expect(journeyStageIconFile(6)).toBe("/icons/ranks/rank-02.png");
     expect(journeyStageIconFile(100)).toBe("/icons/ranks/rank-20.png");
-  });
-});
-
-describe("journeyYearLabel (YearPicker absolute-year semantics, minus sign)", () => {
-  it("positive years render bare", () => {
-    expect(journeyYearLabel(1986)).toBe("1986");
-  });
-  it("non-positive years render U+2212 minus + |y| (0 → 1)", () => {
-    expect(journeyYearLabel(-1974)).toBe("\u22121974");
-    expect(journeyYearLabel(0)).toBe("\u22121");
   });
 });
 
