@@ -291,14 +291,33 @@ async function verifyPublicObject(
   expectedCt: string,
   supabaseUrl: string
 ): Promise<string | null> {
-  const verify = await fetch(publicUrl(supabaseUrl, key));
-  if (!verify.ok) return `verify-http-${verify.status}`;
-  const vBytes = Buffer.from(await verify.arrayBuffer());
-  const vSha = sha256Hex(vBytes);
-  const vCt = (verify.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (vSha !== expectedSha) return "verify-mismatch-sha256";
-  if (vCt !== expectedCt) return `verify-mismatch-content-type:${vCt}`;
-  return null;
+  let lastErr = "verify-unknown";
+  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+    try {
+      const verify = await fetch(publicUrl(supabaseUrl, key));
+      if (!verify.ok) {
+        if (verify.status >= 500 && attempt < MAX_TRIES) {
+          lastErr = `verify-http-${verify.status}`;
+          await sleep(500 * 2 ** (attempt - 1));
+          continue;
+        }
+        return `verify-http-${verify.status}`;
+      }
+      const vBytes = Buffer.from(await verify.arrayBuffer());
+      const vSha = sha256Hex(vBytes);
+      const vCt = (verify.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+      if (vSha !== expectedSha) return "verify-mismatch-sha256";
+      if (vCt !== expectedCt) return `verify-mismatch-content-type:${vCt}`;
+      return null;
+    } catch (e) {
+      lastErr = `verify-network:${(e as Error).message}`;
+      if (attempt < MAX_TRIES) {
+        await sleep(500 * 2 ** (attempt - 1));
+        continue;
+      }
+    }
+  }
+  return lastErr;
 }
 
 async function processObject(
@@ -468,9 +487,15 @@ async function main(): Promise<void> {
           }
         } else {
           const prev = manifest.byUrl.get(item.url);
-          result = prev
-            ? await processResumed(item, prev, supabaseUrl)
-            : await processObject(item, supabase, supabaseUrl);
+          try {
+            result = prev
+              ? await processResumed(item, prev, supabaseUrl)
+              : await processObject(item, supabase, supabaseUrl);
+          } catch (e) {
+            // catch-all: a single object's unexpected error must never crash
+            // the run — it is recorded as a failure for that object only.
+            result = { kind: "failed", key: prev?.key ?? null, error: `unexpected:${(e as Error).message}` };
+          }
         }
 
         if (result.kind === "copied" || result.kind === "skipped-identical") {
