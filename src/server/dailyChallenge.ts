@@ -7,7 +7,7 @@ import { dbPool } from "./db";
 import { dailySeed, selectDailyEventIds } from "@/core/dailySeed";
 import { getDailyChallengeDate } from "@/core/dailyDate";
 import { VALID_CONTINENTS } from "./events";
-import { SERVABLE_IMAGE_URL_LIKE } from "@/core/servableImage";
+import { imageUrlEligibleSql } from "@/core/mediaHost";
 
 export interface DailyChallengeRow {
   date: string;
@@ -196,7 +196,7 @@ async function fetchAllEligibleEventIds(): Promise<string[]> {
        AND l.latitude IS NOT NULL
        AND l.longitude IS NOT NULL
        AND l.continent = ANY($1::text[])
-       AND EXISTS (SELECT 1 FROM images i WHERE i.event_id = e.id AND ${SERVABLE_IMAGE_URL_LIKE})`,
+       AND EXISTS (SELECT 1 FROM images i WHERE i.event_id = e.id AND ${imageUrlEligibleSql("i")})`,
     [[...VALID_CONTINENTS]]
   );
   return result.rows.map(r => r.id);

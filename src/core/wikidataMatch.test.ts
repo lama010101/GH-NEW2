@@ -53,10 +53,10 @@ describe("parseWikidataTime", () => {
     expect(parseWikidataTime({ time: "+1800-00-00T00:00:00Z", precision: 7 })).toEqual({ year: 1800, precision: 7 });
   });
 
-  it("maps Wikidata -N years directly to -N = N BCE (empirical)", () => {
-    // Q205887 Carrhae P585 "-0053" = 53 BC -> stored -53
+  it("maps Wikidata -N years directly to signed -N years (empirical)", () => {
+    // Q205887 Carrhae P585 "-0053" = year -53
     expect(parseWikidataTime({ time: "-0053-06-09T00:00:00Z", precision: 11 })).toEqual({ year: -53, precision: 11 });
-    // Q179670 Gaugamela P585 "-0331" = 331 BC -> stored -331
+    // Q179670 Gaugamela P585 "-0331" = year -331
     expect(parseWikidataTime({ time: "-0331-10-01T00:00:00Z", precision: 11 })).toEqual({ year: -331, precision: 11 });
     // Q827612 Jugurthine War P580 "-0111" / P582 "-0105"
     expect(parseWikidataTime({ time: "-0111-00-00T00:00:00Z", precision: 9 })).toEqual({ year: -111, precision: 9 });

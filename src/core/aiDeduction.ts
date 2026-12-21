@@ -82,7 +82,7 @@ function tokenRe(body: string, flags = "gi"): RegExp {
   return new RegExp(`(?<![A-Za-z0-9])${body}(?![A-Za-z0-9])`, flags);
 }
 
-/** R1: the literal eventYear plus "<year> BCE|BC|AD|CE" variants (BCE => abs). */
+/** R1: the literal eventYear plus legacy era-suffix variants (negative years use absolute digits). */
 function eventYearPatterns(eventYear: number): RegExp[] {
   if (!Number.isFinite(eventYear)) return [];
   const y = escapeRegExp(String(Math.abs(eventYear)));

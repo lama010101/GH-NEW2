@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./events.module.css";
 import type { SeoEventSummary } from "@/server/seoEvents";
+import { formatSignedYear } from "@/core/signedYear";
 
 export function EventCard({ event }: { event: SeoEventSummary }) {
   const meta = [event.continent, event.category].filter(Boolean).join(" · ");
@@ -18,7 +19,7 @@ export function EventCard({ event }: { event: SeoEventSummary }) {
           />
         ) : null}
         <span className={styles.cardYearBadge}>
-          {event.year < 0 ? `${-event.year} BC` : event.year}
+          {formatSignedYear(event.year)}
         </span>
       </div>
       <div className={styles.cardBody}>

@@ -84,3 +84,6 @@ supabase/.temp/
 /ts_out.txt
 /*.patch
 /scripts/diagnose-*.txt
+
+# Ad-hoc env copies (HYG-CLEAN-SHAREDTREE-1214-978)
+.env*copy*

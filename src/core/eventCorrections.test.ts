@@ -189,7 +189,7 @@ describe("validateCorrectedDescription", () => {
     )).toBe(false);
   });
 
-  it("uses absolute digits for BCE years", () => {
+  it("uses absolute digits for negative years", () => {
     const bce: StoredEventFacts = {
       title: "A battle",
       description: "The battle occurred in 476 BCE.",

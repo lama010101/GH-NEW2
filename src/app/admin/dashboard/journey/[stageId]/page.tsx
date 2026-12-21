@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDbPool } from "@/server/db";
+import { formatSignedYear } from "@/core/signedYear";
 import {
   fetchStageHeader,
   fetchStageCandidates,
@@ -92,7 +93,7 @@ export default async function JourneyStageDrilldownPage({
                   </span>
                 </td>
                 <td className="num" data-label="Year">
-                  {row.event_year}
+                  {formatSignedYear(row.event_year)}
                 </td>
                 <td data-label="Category">{row.category ?? "—"}</td>
                 <td data-label="Celebrity">

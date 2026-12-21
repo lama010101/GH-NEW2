@@ -111,7 +111,7 @@ describe("scrubDescription", () => {
     // AIP-BUILD-DEDUCTFIX-1109-023: "the 40s" is now covered by the widened
     // R2 decade rule, so the surviving leak uses a bare "40s" (no the/early/
     // mid/late prefix, no era suffix) which R5 still catches.
-    const r = scrubDescription("In 44 BCE, 40s crowds gathered in Rome.", {
+    const r = scrubDescription("In the year 44, 40s crowds gathered in Rome.", {
       eventYear: -44,
       title: "Assassination of Caesar",
       displayName: "Rome, Italy",
@@ -122,7 +122,7 @@ describe("scrubDescription", () => {
     expect(r.reasons.some((x) => x.includes("40s"))).toBe(true);
   });
 
-  it("handles BCE years and BC/BCE suffix variants", () => {
+  it("handles negative years and legacy era-suffix variants", () => {
     const r = scrubDescription(
       "In 44 BCE and again in 44 BC, Caesar was assassinated near Rome.",
       {
@@ -207,9 +207,9 @@ describe("scrubDescription widened coverage + placeholders", () => {
   const clean: [string, string, DeductionScrubContext][] = [
     ["A1", "In AD 79 the town was buried.", C(79)],
     ["A2", "in 79 CE and later", C(79)],
-    ["A4-BCE", "in 426 BCE", C(-426)],
-    ["A4-B.C.", "in 426 B.C.", C(-426)],
-    ["A4-420sBCE", "in the 420s BCE", C(-426)],
+    ["A4-negative-era", "in 426 BCE", C(-426)],
+    ["A4-dotted-negative-era", "in 426 B.C.", C(-426)],
+    ["A4-420s-negative-era", "in the 420s BCE", C(-426)],
     ["A4-mid420s", "in the mid-420s BC", C(-426)],
     ["A5-spelledYear", "in nineteen sixty-nine", C(1969)],
     ["A5-19thC", "in the nineteenth century", C(1969)],

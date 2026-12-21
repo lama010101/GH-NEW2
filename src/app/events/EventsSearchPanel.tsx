@@ -6,11 +6,8 @@ import { useTranslations } from "next-intl";
 import type { EventsMapMarker } from "./EventsMapLeaflet";
 import { EventsMap } from "./EventsMap";
 import { PerPageSlider } from "./PerPageSlider";
+import { formatSignedYear } from "@/core/signedYear";
 import styles from "./events.module.css";
-
-function formatYear(y: number): string {
-  return y < 0 ? `${-y} BC` : `${y}`;
-}
 
 export function EventsSearchPanel({
   q,
@@ -140,7 +137,9 @@ export function EventsSearchPanel({
                 <span className={styles.sliderFieldLabel}>
                   {t("year_range")}
                   <span className={styles.sliderFieldValue}>
-                    {formatYear(from)} – {formatYear(to)}
+                    {from < 0 || to < 0
+                      ? formatSignedYear(from, to)
+                      : `${formatSignedYear(from)} – ${formatSignedYear(to)}`}
                   </span>
                 </span>
                 <div className={styles.yearSliderTrackWrap}>

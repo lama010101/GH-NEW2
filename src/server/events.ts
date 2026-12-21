@@ -2,7 +2,7 @@ import { mapEventRowToEventRecord } from "./mappers/eventMapper";
 import { dbPool } from "./db";
 import type { Pool } from "pg";
 import type { EventRecord } from "@/core/types";
-import { SERVABLE_IMAGE_URL_LIKE } from "@/core/servableImage";
+import { imageUrlEligibleSql } from "@/core/mediaHost";
 
 type DbExecutor = Pick<Pool, "query">;
 
@@ -43,7 +43,7 @@ export async function fetchEventsWithDetails(options: {
     "e.retired_at IS NULL",
     "l.latitude IS NOT NULL",
     "l.longitude IS NOT NULL",
-    `EXISTS (SELECT 1 FROM images i WHERE i.event_id = e.id AND ${SERVABLE_IMAGE_URL_LIKE})`
+    `EXISTS (SELECT 1 FROM images i WHERE i.event_id = e.id AND ${imageUrlEligibleSql("i")})`
   ];
   const params: (string | number | string[])[] = [];
   let paramIndex = 1;

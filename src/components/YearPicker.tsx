@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { formatSignedYear } from '@/core/signedYear';
 
 export type YearPickerScale = 'century' | 'decade' | 'year';
 
@@ -40,7 +41,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 function yearToCentury(year: number): number {
   if (year > 0) return Math.ceil(year / 100);
-  return Math.floor((year - 1) / 100);
+  return Math.floor(year / 100);
 }
 
 function centuryToYearRange(c: number): [number, number] {
@@ -49,29 +50,28 @@ function centuryToYearRange(c: number): [number, number] {
 }
 
 function decadeToYearRange(d: number): [number, number] {
-  if (d >= 0) return [d, d + 9];
   return [d, d + 9];
+}
+
+function yearToDecade(year: number): number {
+  if (year < 0) return Math.ceil(year / 10) * 10 - 9;
+  return Math.floor(year / 10) * 10;
 }
 
 type Translator = (key: string, values?: Record<string, string | number | Date>) => string;
 
 function centuryLabel(c: number, t: Translator): string {
   if (c <= 0) {
-    const bc = Math.abs(c) + 1;
-    return `${bc} ${t('bc_suffix')}`;
+    const [start, end] = centuryToYearRange(c);
+    return formatSignedYear(start, end);
   }
   const sfx = c === 1 ? t('rank_st') : c === 2 ? t('rank_nd') : c === 3 ? t('rank_rd') : t('rank_th');
   return `${c}${sfx}`;
 }
 
 function decadeLabel(d: number, t: Translator): string {
-  if (d >= 0) return `${d}${t('decade_suffix')}`;
+  if (d < 0) return formatSignedYear(d, Math.min(d + 9, -1));
   return `${d}${t('decade_suffix')}`;
-}
-
-function yearLabel(y: number, t: Translator): string {
-  if (y > 0) return String(y);
-  return `${Math.abs(y) === 0 ? 1 : Math.abs(y)} ${t('bc_suffix')}`;
 }
 
 function centuriesInRange(min: number, max: number): number[] {
@@ -90,9 +90,11 @@ function decadesForCentury(c: number, min: number, max: number): number[] {
   const lo = clamp(cLo, min, max);
   const hi = clamp(cHi, min, max);
   const out: number[] = [];
-  const dStart = Math.floor(lo / 10) * 10;
-  for (let d = dStart; d <= hi; d += 10) {
-    if (d + 9 >= lo && d <= hi) out.push(d);
+  const dStart = lo < 0 ? yearToDecade(lo) : Math.floor(lo / 10) * 10;
+  for (let d = dStart; ; d += 10) {
+    const [dLo, dHi] = decadeToYearRange(d);
+    if (dLo > hi) break;
+    if (dHi >= lo) out.push(d);
   }
   return out;
 }
@@ -308,7 +310,7 @@ export const YearPicker = forwardRef<YearPickerHandle, YearPickerProps>(
     const deriveState = useCallback((year: number) => {
       const c = yearToCentury(year);
       const decades = decadesForCentury(c, min, max);
-      const rawDecade = Math.floor(year / 10) * 10;
+      const rawDecade = yearToDecade(year);
       const selDec = decades.includes(rawDecade) ? rawDecade : (decades[Math.floor(decades.length / 2)] ?? rawDecade);
       const years = yearsForDecade(selDec, min, max);
       const selYr = years.includes(year) ? year : (years[Math.floor(years.length / 2)] ?? year);
@@ -403,7 +405,7 @@ export const YearPicker = forwardRef<YearPickerHandle, YearPickerProps>(
           items={years}
           selected={selYear}
           itemWidth={YEAR_W}
-          labelFn={(v) => yearLabel(v, t)}
+          labelFn={formatSignedYear}
           onSelect={handleYearSelect}
           committed={valueIsCommitted}
           tierLabel={t('tier_year_label')}

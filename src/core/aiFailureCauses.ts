@@ -3,10 +3,10 @@
 //
 // Precedence MUST mirror the SQL view admin_fleet_model_stats
 // (supabase/migrations/20261102130000_admin_fleet_truth_views.sql):
-//   auth                — error contains '401'
-//   gone                — error contains '404'
+//   auth                — error contains '401' as a standalone token
+//   gone                — error contains '404' as a standalone token
 //   rate_limit_deferred — error contains the RATE_LIMIT_DEFERRED marker
-//   rate_limit          — error contains '429'
+//   rate_limit          — error contains '429' as a standalone token
 //   bad_output          — starts with 'Failed to parse' OR contains 'missing finalguess'
 //   other               — anything else (including 403, 400, timeouts, TRUNCATED_*)
 // NULL/empty error → null (OK play).
@@ -34,14 +34,19 @@ export type FailureCause =
 /** Marker printed by a worker that deferred on a 429 (exit 75). */
 export const RATE_LIMIT_DEFERRED_MARKER = "RATE_LIMIT_DEFERRED";
 
+/** True when the status code is not embedded in a longer alphanumeric run. */
+function hasStandaloneStatusCode(error: string, statusCode: string): boolean {
+  return new RegExp(`(?<![A-Za-z0-9])${statusCode}(?![A-Za-z0-9])`).test(error);
+}
+
 export function classifyFailure(
   error: string | null | undefined
 ): FailureCause | null {
   if (error === null || error === undefined || error === "") return null;
-  if (error.includes("401")) return "auth";
-  if (error.includes("404")) return "gone";
+  if (hasStandaloneStatusCode(error, "401")) return "auth";
+  if (hasStandaloneStatusCode(error, "404")) return "gone";
   if (error.includes(RATE_LIMIT_DEFERRED_MARKER)) return "rate_limit_deferred";
-  if (error.includes("429")) return "rate_limit";
+  if (hasStandaloneStatusCode(error, "429")) return "rate_limit";
   if (
     error.startsWith("Failed to parse") ||
     error.toLowerCase().includes("missing finalguess")

@@ -7,6 +7,7 @@ import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+import { formatSignedYear } from "@/core/signedYear";
 
 export type EventsMapMarker = {
   slug: string;
@@ -112,7 +113,7 @@ export default function EventsMapLeaflet({
             }
           >
             <Tooltip direction="top" offset={[0, -8]}>
-              {m.title} ({m.year})
+              {m.title} ({formatSignedYear(m.year)})
             </Tooltip>
           </Marker>
         ))}

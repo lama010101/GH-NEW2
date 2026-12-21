@@ -96,17 +96,6 @@ export function journeyStageNameParts(stageNumber: number): {
   };
 }
 
-// Signed year label — same absolute-year semantics as the repo's existing
-// formatter yearLabel() in src/components/YearPicker.tsx:72-75 (private to
-// that file, so not importable), but without the localized BC suffix:
-// y > 0 → the bare year; y <= 0 → U+2212 minus + |y| (0 counts as 1),
-// emitted as the JS unicode escape so the literal stays ASCII-only
-// (UIX-BUILD-JOURNEYPAGE-REDO-1022-B05).
-export function journeyYearLabel(year: number): string {
-  if (year > 0) return String(year);
-  return `\u2212${Math.abs(year) === 0 ? 1 : Math.abs(year)}`;
-}
-
 // Era key for a stage's recency window — used as the card's subtitle name when
 // no stage theme exists. Thresholds mirror nForYear() inside
 // src/components/compete/SessionComplete.tsx (protected file — mirrored, not

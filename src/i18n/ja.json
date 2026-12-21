@@ -623,7 +623,6 @@
     "connection_not_ready": "接続がまだ準備できていません — お待ちください",
     "load_session_timed_out": "セッションの読み込みがタイムアウトしました。もう一度お試しください。",
     "failed_start_game": "ゲームの開始に失敗",
-    "bc_suffix": "紀元前",
     "decade_suffix": "年代",
     "tier_century_label": "世紀",
     "tier_decade_label": "年代",

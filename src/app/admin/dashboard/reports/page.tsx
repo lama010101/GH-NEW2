@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getDbPool } from "@/server/db";
+import { formatSignedYear } from "@/core/signedYear";
 import {
   EVENT_REPORT_REASON_LABEL,
   EVENT_REPORT_STATUSES,
@@ -216,7 +217,7 @@ export default async function EventReportsPage({
                       className="block text-xs"
                       style={{ color: "var(--ops-mute)" }}
                     >
-                      {row.event_year ?? "—"}
+                      {row.event_year == null ? "—" : formatSignedYear(row.event_year)}
                       {row.event_slug ? " · " : ""}
                       {row.event_slug ? (
                         <Link

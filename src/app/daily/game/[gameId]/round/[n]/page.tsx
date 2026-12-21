@@ -19,6 +19,7 @@ import { NavModal } from "@/components/NavModal";
 import { supabaseBrowser, readSession } from "@/core/supabaseBrowser";
 import { updateCachedDisplayName, updateCachedAvatarUrl } from "@/core/identity";
 import { computeTimeRemaining } from "@/core/competeUtils";
+import { formatSignedYear } from "@/core/signedYear";
 import pageStyles from '@/app/practice/[gameId]/page.module.css';
 
 export default function DailyRoundPage() {
@@ -466,7 +467,7 @@ export default function DailyRoundPage() {
               <div className={pageStyles.submitOverlayRow}>
                 <span className={pageStyles.submitOverlayLabel}>{t('your_year')}</span>
                 <span className={pageStyles.submitOverlayValue}>
-                  {guessYear !== null ? guessYear : '—'}
+                  {guessYear !== null ? formatSignedYear(guessYear) : '—'}
                 </span>
               </div>
             </div>
@@ -537,6 +538,7 @@ export default function DailyRoundPage() {
           hints={snapshot?.rounds?.[snapshot.currentRoundIndex]?.hints ?? []}
           isOpen={hintModalOpen}
           purchasedIds={hintResult.purchasedIds}
+          costLabelMode="upto"
           onClose={(result: HintPurchaseResult) => {
             setHintResult(result);
             setHintModalOpen(false);
