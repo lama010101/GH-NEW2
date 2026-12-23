@@ -1,6 +1,8 @@
 // EDQ-BUILD-NEWEVENTPIPE-1210-973 — mechanical evidence-only narration gates.
 // Pure module: no I/O, no env, no clock.
 
+import { formatSignedYear } from "./signedYear";
+
 export type EvidencePack = {
   title: string;
   year: number;
@@ -55,29 +57,35 @@ function ordinal(n: number): string {
 }
 
 export function centuryLabel(year: number): string {
-  if (year < 0) return `${ordinal(Math.floor((Math.abs(year) - 1) / 100) + 1)} century BCE`;
+  if (year < 0) {
+    const century = Math.floor(year / 100);
+    return formatSignedYear(century * 100, century * 100 + 99);
+  }
   return `${ordinal(Math.floor((Math.max(year, 1) - 1) / 100) + 1)} century`;
 }
 
 export function decadeLabel(year: number): string {
-  const decade = Math.floor(Math.abs(year) / 10) * 10;
-  return year < 0 ? `${decade}s BCE` : `${decade}s`;
+  if (year < 0) {
+    const decade = Math.ceil(year / 10) * 10 - 9;
+    return formatSignedYear(decade, Math.min(decade + 9, -1));
+  }
+  return `${Math.floor(year / 10) * 10}s`;
 }
 
 export function formatEventDateEvidence(eventDate: string | null | undefined, year: number): string {
-  if (!eventDate) return year < 0 ? `${Math.abs(year)} BCE` : String(year);
+  if (!eventDate) return String(year);
   const m = /^([+-]?)(\d+)-(\d\d)-(\d\d)T/.exec(eventDate);
-  if (!m) return year < 0 ? `${Math.abs(year)} BCE` : String(year);
-  const y = Number(m[2]);
+  if (!m) return String(year);
+  const parsedYear = Number(m[2]) * (m[1] === "-" ? -1 : 1);
+  const displayYear = year < 0 ? year : parsedYear;
   const month = Number(m[3]);
   const day = Number(m[4]);
   const names = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const suffix = m[1] === "-" || year < 0 ? " BCE" : "";
-  return `${day} ${names[month - 1] ?? ""} ${y}${suffix}`.replace(/\s+/g, " ").trim();
+  return `${day} ${names[month - 1] ?? ""} ${displayYear}`.replace(/\s+/g, " ").trim();
 }
 
 export function buildEvidenceCorpus(pack: EvidencePack): string {
-  const yearText = pack.year < 0 ? `${Math.abs(pack.year)} BCE` : String(pack.year);
+  const yearText = String(pack.year);
   const parts = [
     pack.title,
     String(pack.year),

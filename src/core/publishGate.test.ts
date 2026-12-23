@@ -29,8 +29,8 @@ describe("publishGate", () => {
     expect(result.wouldPublish).toBe(false);
     expect(result.reasons).toContain("blind_families_1_below_2");
   });
-  it("builds signed-year slugs including BCE", () => {
+  it("builds signed-year slugs", () => {
     expect(eventSlugFor("Moon landing", 1969)).toBe("moon-landing-1969");
-    expect(eventSlugFor("Assassination of Julius Caesar", -44)).toBe("assassination-of-julius-caesar-44bce");
+    expect(eventSlugFor("Assassination of Julius Caesar", -44)).toBe("assassination-of-julius-caesar-minus44");
   });
 });

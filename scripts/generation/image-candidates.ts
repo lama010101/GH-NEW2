@@ -1,13 +1,10 @@
 // EDQ-BUILD-NEWEVENTPIPE-1210-973 — S4 candidate image generation/storage.
 // Live spend requires explicit --write. Dry-run is the default.
-import { createHash } from "node:crypto";
 import { getDbPool } from "@/server/db";
 import { DEFAULT_IMAGE_GEN_MODEL_ID, getImageGenModel } from "@/core/imageGen/registry";
 import { generateImageRunware, isRunwareAbortStatus } from "@/core/imageGen/runware";
 import { storeGeneratedEventImage } from "@/core/imageGen/store";
 import { flagIds, flagNumber, log, logError, parseFlags, selectCandidates, writeCandidateState } from "./pipelineCommon";
-
-function promptHash(s: string): string { return createHash("sha256").update(s).digest("hex").slice(0, 16); }
 
 async function main() {
   const flags = parseFlags();
@@ -27,24 +24,24 @@ async function main() {
     let rowCost = 0;
     for (const variant of [1, 2]) {
       const prompt = `${row.ai_prompt ?? ""}\nVariant ${variant}: distinct documentary camera angle and composition, same evidence-only subject.`;
-      const hash = promptHash(prompt);
-      const taskId = `candidate:${row.id}:v${variant}:${hash}`;
-      const existing = await pool.query(`SELECT id,status,storage_path,public_url,content_type,cost_usd FROM image_generation_log WHERE task_id=$1 ORDER BY created_at DESC LIMIT 1`, [taskId]);
-      if (existing.rows[0]?.status === "completed") {
+      const existing = await pool.query(
+        `SELECT id,status,storage_path,image_url,cost_usd FROM image_generation_log WHERE candidate_id=$1 AND model_id=$2 AND prompt=$3 ORDER BY created_at DESC LIMIT 1`,
+        [row.id, entry.id, prompt]);
+      if (existing.rows[0]?.status === "completed" || existing.rows[0]?.status === "accepted") {
         variants.push({ variant, ...existing.rows[0], idempotent: true });
         continue;
       }
       if (!write) {
-        variants.push({ variant, task_id: taskId, planned: true });
+        variants.push({ variant, planned: true });
         plannedCost += entry.price_usd_est ?? 0;
         continue;
       }
       if (plannedCost + rowCost + (entry.price_usd_est ?? 0) > maxCost) throw new Error(`image_spend_cap_reached_${maxCost}`);
       const started = Date.now();
       const ins = await pool.query(
-        `INSERT INTO image_generation_log (candidate_id,event_id,model_id,air_id,positive_prompt,negative_prompt,width,height,task_id,status,generation_ms,cost_usd,error)
-         VALUES ($1,NULL,$2,$3,$4,$5,$6,$7,$8,'pending',NULL,NULL,NULL) RETURNING id`,
-        [row.id, entry.id, entry.airId, prompt, row.negative_prompt ?? "", entry.defaultSize.width, entry.defaultSize.height, taskId]);
+        `INSERT INTO image_generation_log (candidate_id,event_id,model_id,provider,prompt,negative_prompt,status)
+         VALUES ($1,NULL,$2,$3,$4,$5,'pending') RETURNING id`,
+        [row.id, entry.id, entry.provider, prompt, row.negative_prompt ?? ""]);
       const logId = ins.rows[0].id as string;
       try {
         const generated = await generateImageRunware({ apiKey: apiKey!, model: entry.airId, prompt, negativePrompt: row.negative_prompt ?? "", width: entry.defaultSize.width, height: entry.defaultSize.height });
@@ -52,17 +49,17 @@ async function main() {
         const cost = generated.cost ?? entry.price_usd_est ?? 0;
         rowCost += cost; plannedCost += cost;
         await pool.query(
-          `UPDATE image_generation_log SET status='completed',storage_path=$2,public_url=$3,content_type=$4,byte_length=$5,generation_ms=$6,cost_usd=$7,updated_at=now() WHERE id=$1`,
-          [logId, stored.storagePath, stored.publicUrl, stored.contentType, stored.byteLength, Date.now() - started, cost]);
-        variants.push({ variant, id: logId, storage_path: stored.storagePath, public_url: stored.publicUrl, content_type: stored.contentType, cost_usd: cost, image_url: stored.publicUrl });
+          `UPDATE image_generation_log SET status='completed',storage_path=$2,image_url=$3,cost_usd=$4,duration_ms=$5,error=NULL WHERE id=$1`,
+          [logId, stored.storagePath, stored.publicUrl, cost, Date.now() - started]);
+        variants.push({ variant, id: logId, storage_path: stored.storagePath, image_url: stored.publicUrl, cost_usd: cost });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        await pool.query(`UPDATE image_generation_log SET status='failed',generation_ms=$2,error=$3,updated_at=now() WHERE id=$1`, [logId, Date.now() - started, message.slice(0, 500)]);
+        await pool.query(`UPDATE image_generation_log SET status='failed',duration_ms=$2,error=$3 WHERE id=$1`, [logId, Date.now() - started, message.slice(0, 500)]);
         if ((err as any)?.status && isRunwareAbortStatus((err as any).status)) throw err;
         failed += 1;
       }
     }
-    const done = variants.filter((v) => v.public_url || v.status === "completed");
+    const done = variants.filter((v) => v.image_url || v.status === "completed" || v.status === "accepted");
     if (done.length >= 2) completed += 1;
     if (write) await writeCandidateState(pool, row, { checksPatch: { image_generation: { pass: done.length >= 2, variants, cost_usd: rowCost, model: entry.id, updated_at: new Date().toISOString() } } });
     log(`[image] ${row.wikidata_qid} completed_variants=${done.length} cost=${rowCost}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildEvidenceCorpus, quoteExistsInEvidence, validateNarrationDraft, type EvidencePack, type NarrationDraft } from "./narrationGrounding";
+import { buildEvidenceCorpus, centuryLabel, decadeLabel, formatEventDateEvidence, quoteExistsInEvidence, validateNarrationDraft, type EvidencePack, type NarrationDraft } from "./narrationGrounding";
 import { mergeWithDeterministicAnchors } from "./hintAnchors";
 
 const pack: EvidencePack = {
@@ -52,6 +52,16 @@ describe("narrationGrounding", () => {
     expect(result.reasons.some((r) => r.startsWith("description_word_count_") && r.endsWith("_outside_60_90"))).toBe(true);
     expect(result.reasons).toContain("negative_prompt_empty");
   });
+  it("formats negative century, decade and date labels as signed-number ranges", () => {
+    expect(centuryLabel(-44)).toBe("-100 to -1");
+    expect(decadeLabel(-44)).toBe("-49 to -40");
+    expect(formatEventDateEvidence("-0044-03-15T00:00:00Z", -44)).toBe("15 March -44");
+    expect(formatEventDateEvidence(null, -44)).toBe("-44");
+    expect(centuryLabel(1969)).toBe("20th century");
+    expect(decadeLabel(1969)).toBe("1960s");
+    expect(formatEventDateEvidence("1969-07-20T20:17:00Z", 1969)).toBe("20 July 1969");
+  });
+
   it("quote-exists requires a verbatim passage of at least four normalized words", () => {
     const corpus = buildEvidenceCorpus(pack);
     expect(quoteExistsInEvidence("landed humans on the Moon", corpus)).toBe(true);

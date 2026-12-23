@@ -15,13 +15,13 @@ export const GENERATOR_NEGATIVE_TEMPLATE =
   "anachronistic clothing, vehicles, architecture or technology, plastic skin, oversaturated colors, " +
   "cartoon, painting, illustration, collage, multiple scenes, frame, border";
 
-/** Signed integer year -> prompt text: negative years render as "N BCE". */
+/** Signed integer year -> prompt text: negative years render as a signed year plus a before-year-1 explanation. */
 export function formatPromptYear(year: number | null | undefined): string {
   if (year === null || year === undefined || !Number.isFinite(year)) {
     return "an unknown year";
   }
   const y = Math.trunc(year);
-  return y < 0 ? `${-y} BCE` : String(y);
+  return y < 0 ? `${y} (${-y} years before year 1)` : String(y);
 }
 
 function fill(template: string, values: Record<string, string>): string {

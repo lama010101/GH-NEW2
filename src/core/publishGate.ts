@@ -68,5 +68,5 @@ export function evaluatePublishGate(input: PublishGateInput): PublishGateResult 
 export function eventSlugFor(title: string, year: number): string {
   const base = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72) || "event";
-  return `${base}-${year < 0 ? `${Math.abs(year)}bce` : year}`;
+  return `${base}-${year < 0 ? `minus${Math.abs(year)}` : year}`;
 }

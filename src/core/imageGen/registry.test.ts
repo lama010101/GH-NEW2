@@ -134,9 +134,9 @@ describe("promptTemplate", () => {
     expect(p).not.toContain("{location}");
   });
 
-  it("formatPromptYear renders BCE for negative years and signed ints pass through", () => {
-    expect(formatPromptYear(-44)).toBe("44 BCE");
-    expect(formatPromptYear(-1)).toBe("1 BCE");
+  it("formatPromptYear renders negative years as signed years with a before-year-1 explanation", () => {
+    expect(formatPromptYear(-44)).toBe("-44 (44 years before year 1)");
+    expect(formatPromptYear(-1)).toBe("-1 (1 years before year 1)");
     expect(formatPromptYear(0)).toBe("0");
     expect(formatPromptYear(1969)).toBe("1969");
     expect(formatPromptYear(null)).toBe("an unknown year");

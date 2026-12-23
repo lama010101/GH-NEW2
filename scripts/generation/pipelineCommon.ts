@@ -51,7 +51,7 @@ export async function selectCandidates(pool: Pool, status: string, limit: number
     const r = await pool.query(`SELECT ${CANDIDATE_COLS} FROM generation_candidates WHERE (id=ANY($1::uuid[]) OR wikidata_qid=ANY($2::text[])) AND status=$3 ORDER BY created_at`, [uuids,qids,status]);
     return r.rows;
   }
-  const era = `case when event_year < 0 then 'BCE' when event_year <= 999 then '0-999' when event_year <= 1499 then '1000-1499' when event_year <= 1799 then '1500-1799' when event_year <= 1899 then '1800-1899' when event_year <= 1949 then '1900-1949' else '1950+' end`;
+  const era = `case when event_year < 0 then 'negative' when event_year <= 999 then '0-999' when event_year <= 1499 then '1000-1499' when event_year <= 1799 then '1500-1799' when event_year <= 1899 then '1800-1899' when event_year <= 1949 then '1900-1949' else '1950+' end`;
   const r = await pool.query(
     `SELECT ${CANDIDATE_COLS}, count(*) over (partition by ${era}, coalesce(continent,'unknown')) as cell_n
      FROM generation_candidates WHERE status=$1
