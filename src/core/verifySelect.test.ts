@@ -77,12 +77,12 @@ describe("verify caps, halt latch, and free-only guards", () => {
 
   it("negative control: a violating request fixture is rejected while the real builder is clean", () => {
     expect(() => assertNoForbiddenModelParameters({ model: "example/model:free", plugins: [{ id: "web" }] })).toThrow("forbidden_parameter_plugins");
-    const body = buildChatBody({ model: "example/model:free", messages: [{ role: "user", content: "hi" }], maxTokens: 2000, json: true });
+    const body = buildChatBody({ model: "example/model:free", messages: [{ role: "user", content: "hi" }], maxTokens: 5000, json: true });
     expect(body).not.toHaveProperty("tools");
     expect(body).not.toHaveProperty("plugins");
     expect(body).not.toHaveProperty("web_search");
     expect(body).not.toHaveProperty("provider");
-    expect(body.max_tokens).toBe(1500);
+    expect(body.max_tokens).toBe(4000);
     expect(body.temperature).toBe(0);
   });
 });
