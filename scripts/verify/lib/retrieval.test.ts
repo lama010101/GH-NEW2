@@ -13,6 +13,7 @@ import {
   wikipediaExtractsApiUrl,
   wikipediaFullExtractApiUrl,
   archiveInsideQueries,
+  archiveTokenAndQueries,
   archiveEvidenceText,
   rankArchiveSearchDocs,
   selectArchiveInsideSnippets,
@@ -397,5 +398,38 @@ describe("composeEvidenceWindows", () => {
     expect(composed).toContain("Bangkok");
     expect(composed).toContain("Sarit Thanarat");
     expect(composed.length).toBeGreaterThan(2000);
+  });
+});
+
+describe("archiveTokenAndQueries", () => {
+  it("builds boolean AND metadata queries from significant event tokens for exact-phrase misses", () => {
+    const kharkiv: VerifyClaim = {
+      ref: "t",
+      title: "Opening of the First Train Station in Kharkiv",
+      year: 1862,
+      place: "Kharkiv, Kharkiv Oblast, Ukraine, Ukraine",
+      lat: null,
+      lon: null,
+      description: "The first train station in Kharkiv opened in 1862, marking the city connection to the growing railway network.",
+    };
+    const queries = archiveTokenAndQueries(kharkiv);
+    expect(queries.length).toBeGreaterThan(0);
+    expect(queries[0]).toContain("kharkiv");
+    expect(queries[0].toLowerCase()).toContain("and");
+    expect(queries[0]).toContain("mediatype:texts");
+    expect(queries[0]).toMatch(/railway|railroad|station|train/i);
+  });
+
+  it("prefers distinctive event tokens over generic place-only tokens", () => {
+    const queries = archiveTokenAndQueries(usmex);
+    expect(queries.length).toBeGreaterThan(0);
+    const first = queries[0].toLowerCase();
+    expect(first).toContain("mexico");
+    expect(first).toMatch(/war|declaration|congress/);
+    expect(queries[0]).toContain("mediatype:texts");
+  });
+
+  it("returns an empty list when the claim has no significant tokens", () => {
+    expect(archiveTokenAndQueries({ ...usmex, title: "The of and", description: "" })).toEqual([]);
   });
 });

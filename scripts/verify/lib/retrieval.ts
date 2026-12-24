@@ -408,6 +408,33 @@ export function buildArchiveOrQuery(phrases: readonly string[]): string {
   return clauses.length > 0 ? `(${clauses.join(" OR ")}) AND mediatype:texts` : "mediatype:texts";
 }
 
+const ARCHIVE_GENERIC_TOKENS = new Set([
+  "opening", "first", "second", "third", "unveiling", "dedication", "inauguration",
+  "closing", "anniversary", "centenary", "celebration", "founding", "establishment",
+  "united", "states", "american", "kingdom", "empire", "republic", "national", "royal",
+]);
+
+export function archiveTokenAndQueries(claim: VerifyClaim): string[] {
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+  for (const token of contentTokens(`${claim.title} ${firstSentence(claim.description) ?? ""}`)) {
+    if (token.length < 4 || ARCHIVE_GENERIC_TOKENS.has(token) || seen.has(token)) continue;
+    seen.add(token);
+    tokens.push(token);
+  }
+  if (tokens.length === 0) return [];
+  const descriptionSentence = firstSentence(claim.description) ?? "";
+  const capitalized = new Set(
+    (descriptionSentence.match(/(?<=^|[^\p{L}\p{M}])\p{Lu}[\p{L}\p{M}]{2,}/gu) ?? []).map((word) => normalizeSearchText(word)),
+  );
+  const scoreOf = (token: string) => Math.min(token.length, 10) + (capitalized.has(token) ? 6 : 0);
+  const ranked = [...tokens].sort((a, b) => scoreOf(b) - scoreOf(a) || tokens.indexOf(a) - tokens.indexOf(b));
+  const queries: string[] = [];
+  if (ranked.length >= 3) queries.push(`(${ranked.slice(0, 3).join(" AND ")}) AND mediatype:texts`);
+  if (ranked.length >= 2) queries.push(`(${ranked.slice(0, 2).join(" AND ")}) AND mediatype:texts`);
+  return queries;
+}
+
 export function cleanArchiveSnippet(value: string): string {
   return value.replace(/<[^>]+>/gu, "").replace(/\s+/gu, " ").trim();
 }
@@ -753,6 +780,9 @@ export const internetArchiveAdapter: RetrievalAdapter = {
       return `"${cleaned}" AND mediatype:texts`;
     });
     const fallbackQuery = phrases.length > 0 ? buildArchiveOrQuery(phrases) : `${claim.title} ${claim.year} ${claim.place ?? ""} AND mediatype:texts`;
+    for (const tokenQuery of archiveTokenAndQueries(claim)) {
+      if (!primaryQueries.includes(tokenQuery)) primaryQueries.push(tokenQuery);
+    }
     if (!primaryQueries.includes(fallbackQuery)) primaryQueries.push(fallbackQuery);
     let docs: ArchiveDoc[] = [];
     for (const query of primaryQueries) {
