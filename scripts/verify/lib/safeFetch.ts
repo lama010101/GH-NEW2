@@ -202,11 +202,13 @@ export async function safeFetch(
   options: {
     lookupFn?: LookupFn;
     timeoutMs?: number;
+    maxRetries429?: number;
     headers?: Record<string, string>;
   } = {},
 ): Promise<SafeFetchResult> {
   let current = inputUrl;
   let redirects = 0;
+  let retries429 = Math.max(0, Math.min(2, options.maxRetries429 ?? 1));
   for (;;) {
     let validated: URL;
     try {
@@ -268,6 +270,14 @@ export async function safeFetch(
         };
       }
       current = new URL(location, validated).toString();
+      continue;
+    }
+
+    if (response.status === 429 && retries429 > 0) {
+      clearTimeout(timeout);
+      retries429 -= 1;
+      const wait = Math.min(10_000, retryAfterMs(response.headers.get("retry-after")) ?? 2000);
+      await new Promise((resolve) => setTimeout(resolve, wait));
       continue;
     }
 

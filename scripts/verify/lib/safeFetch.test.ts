@@ -57,3 +57,45 @@ describe("safeFetch body timeout", () => {
     }
   });
 });
+
+describe("safeFetch 429 retry", () => {
+  it("retries a rate-limited request once after the Retry-After delay and recovers", async () => {
+    resetSafeFetchRateLimits();
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response("rate limited", { status: 429, headers: { "content-type": "text/plain", "retry-after": "1" } });
+      }
+      return new Response("recovered", { status: 200, headers: { "content-type": "text/plain" } });
+    };
+    try {
+      const result = await safeFetch("https://rl-test.example/", { lookupFn: async () => [{ address: "93.184.216.34", family: 4 }] });
+      expect(result.ok).toBe(true);
+      expect(result.text).toBe("recovered");
+      expect(calls).toBe(2);
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetSafeFetchRateLimits();
+    }
+  });
+
+  it("stops retrying when every response stays rate-limited", async () => {
+    resetSafeFetchRateLimits();
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return new Response("rate limited", { status: 429, headers: { "content-type": "text/plain", "retry-after": "1" } });
+    };
+    try {
+      const result = await safeFetch("https://rl-stuck.example/", { lookupFn: async () => [{ address: "93.184.216.34", family: 4 }] });
+      expect(result.ok).toBe(false);
+      expect(calls).toBeLessThanOrEqual(3);
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetSafeFetchRateLimits();
+    }
+  });
+});
