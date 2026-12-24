@@ -14,6 +14,8 @@ import {
   wikipediaFullExtractApiUrl,
   archiveInsideQueries,
   archiveTokenAndQueries,
+  archiveMetadataQueries,
+  mergeArchiveDocs,
   archiveEvidenceText,
   rankArchiveSearchDocs,
   selectArchiveInsideSnippets,
@@ -420,6 +422,12 @@ describe("archiveTokenAndQueries", () => {
     expect(queries[0]).toMatch(/railway|railroad|station|train/i);
   });
 
+  it("scopes leading token-AND queries to the title field for metadata precision", () => {
+    const queries = archiveTokenAndQueries(usmex);
+    expect(queries[0]).toMatch(/^title:\(/);
+    expect(queries.some((q) => q.startsWith("title:("))).toBe(true);
+  });
+
   it("prefers distinctive event tokens over generic place-only tokens", () => {
     const queries = archiveTokenAndQueries(usmex);
     expect(queries.length).toBeGreaterThan(0);
@@ -431,5 +439,30 @@ describe("archiveTokenAndQueries", () => {
 
   it("returns an empty list when the claim has no significant tokens", () => {
     expect(archiveTokenAndQueries({ ...usmex, title: "The of and", description: "" })).toEqual([]);
+  });
+});
+
+describe("archiveMetadataQueries", () => {
+  it("combines exact-phrase, token-AND, and fallback queries in one deduplicated list", () => {
+    const queries = archiveMetadataQueries(usmex);
+    expect(queries.some((q) => q.startsWith(String.fromCharCode(34)))).toBe(true);
+    expect(queries.some((q) => q.toLowerCase().includes(") and mediatype:texts"))).toBe(true);
+    expect(new Set(queries).size).toBe(queries.length);
+    expect(queries.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("mergeArchiveDocs", () => {
+  it("dedupes by identifier preserving first-seen order across lists", () => {
+    const a = [{ identifier: "x", title: "X" }, { identifier: "y", title: "Y" }];
+    const b = [{ identifier: "y", title: "Y2" }, { identifier: "z", title: "Z" }];
+    const merged = mergeArchiveDocs([a, b]);
+    expect(merged.map((d) => d.identifier)).toEqual(["x", "y", "z"]);
+    expect(merged[1].title).toBe("Y");
+  });
+
+  it("drops rows without a string identifier", () => {
+    const merged = mergeArchiveDocs([[{ title: "no id" }, { identifier: "ok" }]]);
+    expect(merged.map((d) => d.identifier)).toEqual(["ok"]);
   });
 });

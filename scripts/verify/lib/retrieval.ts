@@ -430,6 +430,8 @@ export function archiveTokenAndQueries(claim: VerifyClaim): string[] {
   const scoreOf = (token: string) => Math.min(token.length, 10) + (capitalized.has(token) ? 6 : 0);
   const ranked = [...tokens].sort((a, b) => scoreOf(b) - scoreOf(a) || tokens.indexOf(a) - tokens.indexOf(b));
   const queries: string[] = [];
+  if (ranked.length >= 3) queries.push(`title:(${ranked.slice(0, 3).join(" AND ")}) AND mediatype:texts`);
+  if (ranked.length >= 2) queries.push(`title:(${ranked.slice(0, 2).join(" AND ")}) AND mediatype:texts`);
   if (ranked.length >= 3) queries.push(`(${ranked.slice(0, 3).join(" AND ")}) AND mediatype:texts`);
   if (ranked.length >= 2) queries.push(`(${ranked.slice(0, 2).join(" AND ")}) AND mediatype:texts`);
   return queries;
@@ -770,31 +772,51 @@ export function archiveAdvancedSearchUrl(query: string): string {
   return `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=date&fl%5B%5D=description&rows=20&output=json`;
 }
 
+export function mergeArchiveDocs(lists: readonly (readonly unknown[])[]): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = [];
+  const seen = new Set<string>();
+  for (const list of lists) {
+    for (const row of list) {
+      if (!row || typeof row !== "object") continue;
+      const doc = row as Record<string, unknown>;
+      if (typeof doc.identifier !== "string" || doc.identifier === "") continue;
+      if (seen.has(doc.identifier)) continue;
+      seen.add(doc.identifier);
+      out.push(doc);
+    }
+  }
+  return out;
+}
+
+export function archiveMetadataQueries(claim: VerifyClaim): string[] {
+  const queries: string[] = [];
+  for (const phrase of archivePrimaryPhrases(claim)) {
+    const cleaned = phrase.replace(/["\r\n]+/gu, " ").replace(/\s+/gu, " ").trim();
+    if (cleaned) queries.push(`"${cleaned}" AND mediatype:texts`);
+  }
+  for (const tokenQuery of archiveTokenAndQueries(claim)) queries.push(tokenQuery);
+  const phrases = archiveSearchPhrases(claim);
+  const fallbackQuery = phrases.length > 0 ? buildArchiveOrQuery(phrases) : `${claim.title} ${claim.year} ${claim.place ?? ""} AND mediatype:texts`;
+  queries.push(fallbackQuery);
+  return [...new Set(queries)];
+}
+
 export const internetArchiveAdapter: RetrievalAdapter = {
   name: "internet_archive",
   async search(claim) {
     const deadline = Date.now() + ARCHIVE_RETRIEVAL_BUDGET_MS;
-    const phrases = archiveSearchPhrases(claim);
-    const primaryQueries = archivePrimaryPhrases(claim).map((phrase) => {
-      const cleaned = phrase.replace(/["\r\n]+/gu, " ").replace(/\s+/gu, " ").trim();
-      return `"${cleaned}" AND mediatype:texts`;
-    });
-    const fallbackQuery = phrases.length > 0 ? buildArchiveOrQuery(phrases) : `${claim.title} ${claim.year} ${claim.place ?? ""} AND mediatype:texts`;
-    for (const tokenQuery of archiveTokenAndQueries(claim)) {
-      if (!primaryQueries.includes(tokenQuery)) primaryQueries.push(tokenQuery);
-    }
-    if (!primaryQueries.includes(fallbackQuery)) primaryQueries.push(fallbackQuery);
-    let docs: ArchiveDoc[] = [];
-    for (const query of primaryQueries) {
+    const primaryQueries = archiveMetadataQueries(claim);
+    const searchRemaining = remainingArchiveBudgetMs(deadline);
+    if (searchRemaining <= 0) return [];
+    const perQueryTimeout = Math.min(10_000, searchRemaining);
+    const docLists = await mapWithConcurrency(primaryQueries, 3, async (query) => {
       const searchUrl = archiveAdvancedSearchUrl(query);
-      const searchRemaining = remainingArchiveBudgetMs(deadline);
-      if (searchRemaining <= 0) break;
-      const search = await safeFetch(searchUrl, { timeoutMs: Math.min(10_000, searchRemaining) });
-      if (!search.ok) continue;
+      const search = await safeFetch(searchUrl, { timeoutMs: perQueryTimeout });
+      if (!search.ok) return [] as ArchiveDoc[];
       const body = parseJson(search.text);
-      docs = asArray(body && typeof body === "object" ? (body as { response?: { docs?: unknown } }).response?.docs : []) as ArchiveDoc[];
-      if (docs.length > 0) break;
-    }
+      return asArray(body && typeof body === "object" ? (body as { response?: { docs?: unknown } }).response?.docs : []) as ArchiveDoc[];
+    });
+    const docs = mergeArchiveDocs(docLists) as ArchiveDoc[];
     if (docs.length === 0) return [];
     const rankedDocs = rankArchiveSearchDocs(docs, claim, 8);
     const hitRows = await mapWithConcurrency(rankedDocs, 3, async (doc, docIndex) => {
