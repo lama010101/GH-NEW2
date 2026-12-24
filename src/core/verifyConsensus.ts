@@ -257,6 +257,18 @@ export function decideConsensus(input: VerifyConsensusInput): VerifyConsensusRes
     }
   }
 
+  if (!a || !b) {
+    return finalize({
+      verdict: "UNVERIFIABLE",
+      title_ok: null,
+      year_ok: null,
+      place_ok: null,
+      corrected: null,
+      reason: "missing_assessment",
+      proven,
+    });
+  }
+
   if (c) {
     const rows = [a, b, c].filter((row): row is VerifyModelAssessment => row !== null);
     const counts = new Map<string, VerifyModelAssessment[]>();

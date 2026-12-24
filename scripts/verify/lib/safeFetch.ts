@@ -241,9 +241,8 @@ export async function safeFetch(
         deferMs: null,
       };
     }
-    clearTimeout(timeout);
-
     if ([301, 302, 303, 307, 308].includes(response.status)) {
+      clearTimeout(timeout);
       const location = response.headers.get("location");
       redirects += 1;
       if (!location || redirects > SAFE_FETCH_MAX_REDIRECTS) {
@@ -264,6 +263,7 @@ export async function safeFetch(
 
     const contentType = response.headers.get("content-type");
     if (!contentTypeAllowed(contentType)) {
+      clearTimeout(timeout);
       return {
         ok: false,
         status: response.status,
@@ -278,6 +278,7 @@ export async function safeFetch(
 
     try {
       const raw = await readLimitedText(response);
+      clearTimeout(timeout);
       const isJson = (contentType ?? "").split(";")[0].trim().toLowerCase() === "application/json";
       return {
         ok: response.status >= 200 && response.status < 300,
@@ -290,6 +291,7 @@ export async function safeFetch(
         deferMs: retryAfterMs(response.headers.get("retry-after")),
       };
     } catch (error) {
+      clearTimeout(timeout);
       return {
         ok: false,
         status: response.status,

@@ -107,24 +107,278 @@ function cleanText(value: unknown): string {
   return typeof value === "string" ? value.replace(/\s+/gu, " ").trim() : "";
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function firstSentence(value: string | null, maxChars = 220): string {
+  if (!value) return "";
+  const compact = value.replace(/\s+/gu, " ").trim();
+  if (!compact) return "";
+  const match = /^.+?[.!?](?=\s|$)/u.exec(compact);
+  let sentence = (match?.[0] ?? compact).trim();
+  if (sentence.length > maxChars) {
+    sentence = sentence.slice(0, maxChars + 1);
+    const lastSpace = sentence.lastIndexOf(" ");
+    if (lastSpace > 80) sentence = sentence.slice(0, lastSpace);
+  }
+  return sentence.trim();
+}
+
+const SEARCH_STOPWORDS = new Set([
+  "the", "a", "an", "of", "in", "on", "at", "and", "or", "to", "from", "during", "by", "with", "under",
+  "opening", "first", "unveiled", "forces", "dramatic", "tension", "pivotal", "day", "efforts", "witnessed",
+]);
+
+function contentTokens(value: string): string[] {
+  return normalizeSearchText(value)
+    .split(" ")
+    .filter((token) => token.length >= 3 && !SEARCH_STOPWORDS.has(token) && !/^\d+$/u.test(token));
+}
+
+export function scoreWikipediaTitle(candidateTitle: string, claim: VerifyClaim): number {
+  const withoutParenthetical = candidateTitle.replace(/\([^)]*\)/gu, " ");
+  const candidate = normalizeSearchText(withoutParenthetical);
+  const claimText = normalizeSearchText(`${claim.title} ${claim.description ?? ""}`);
+  if (!candidate || !claimText) return 0;
+  const tokens = [...new Set(contentTokens(withoutParenthetical))];
+  const claimTokens = new Set(contentTokens(`${claim.title} ${claim.description ?? ""} ${claim.place ?? ""}`));
+  let score = 0;
+  if (claimText.includes(candidate)) score += 100;
+  for (const token of tokens) {
+    if (claimTokens.has(token)) score += token.length >= 6 ? 8 : 5;
+  }
+  if (tokens.length > 0 && tokens.every((token) => claimTokens.has(token))) score += 30;
+  return score;
+}
+
+export function scoreWikipediaEvidence(text: string, claim: VerifyClaim): number {
+  const normalized = normalizeSearchText(text);
+  if (!normalized) return 0;
+  let score = 0;
+  const tokens = new Set(contentTokens(`${claim.title} ${claim.description ?? ""} ${claim.place ?? ""}`));
+  for (const token of tokens) {
+    if (normalized.includes(token)) score += token.length >= 6 ? 4 : 2;
+  }
+  for (const phrase of archiveSearchPhrases(claim).slice(0, 5)) {
+    const key = normalizeSearchText(phrase);
+    if (key && normalized.includes(key)) score += 12;
+  }
+  return score;
+}
+
+function properNounSequences(text: string): string[] {
+  const matches = text.match(/(?<![\p{L}])(?:\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:of|the|de|van|von|der|and)\s+|\s+)){0,2}\p{Lu}[\p{L}\p{M}'’.-]*/gu) ?? [];
+  return matches
+    .map((match) => match.replace(/[\s.,;:()\[\]{}]+$/u, "").trim())
+    .filter((match) => {
+      const words = match.split(/\s+/u).filter(Boolean);
+      return words.length >= 2 && words.length <= 5 && !SEARCH_STOPWORDS.has(normalizeSearchText(words[0]));
+    });
+}
+
+function titlePhraseWindows(title: string): string[] {
+  const tokens = title
+    .split(/\s+/u)
+    .map((token) => token.replace(/^[\s"“”'‘’(),.;:!?]+|[\s"“”'‘’(),.;:!?]+$/gu, ""))
+    .filter(Boolean);
+  const out: string[] = [];
+  for (const length of [4, 3, 2]) {
+    for (let start = 0; start + length <= tokens.length; start += 1) {
+      const window = tokens.slice(start, start + length);
+      const first = normalizeSearchText(window[0]);
+      const last = normalizeSearchText(window[window.length - 1]);
+      if (!first || !last || SEARCH_STOPWORDS.has(first) || SEARCH_STOPWORDS.has(last)) continue;
+      const phrase = window.join(" ");
+      if (phrase.length >= 5 && contentTokens(phrase).length >= 2) out.push(phrase);
+    }
+  }
+  return out;
+}
+
+export function archiveSearchPhrases(claim: VerifyClaim): string[] {
+  const ordered = [
+    ...properNounSequences(firstSentence(claim.description, 320)),
+    ...titlePhraseWindows(claim.title),
+  ];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const phrase of ordered) {
+    const cleaned = phrase.replace(/[\s.,;:()\[\]{}]+$/u, "").trim();
+    const key = normalizeSearchText(cleaned);
+    if (!key || seen.has(key) || cleaned.length > 90) continue;
+    seen.add(key);
+    out.push(cleaned);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+export function archivePrimaryPhrases(claim: VerifyClaim): string[] {
+  const title = normalizeSearchText(claim.title);
+  const place = normalizeSearchText(claim.place ?? "");
+  const broadContextPattern = /\b(?:empire|kingdom|republic|united states|england|france|japan|china|india|city)\b/u;
+  return archiveSearchPhrases(claim).filter((phrase) => {
+    const normalized = normalizeSearchText(phrase);
+    if (!normalized) return false;
+    if (!title.includes(normalized) && broadContextPattern.test(normalized)) return false;
+    if (!title.includes(normalized) && normalized.length >= 4 && place.includes(normalized)) return false;
+    return true;
+  }).slice(0, 4);
+}
+
+const ARCHIVE_CONTEXT_TOKENS = new Set([
+  "empire", "kingdom", "republic", "country", "united", "states", "city", "province",
+  "roman", "byzantine", "persian", "sassanian", "sasanian", "american", "british", "english",
+  "french", "spanish", "ottoman", "russian", "german", "italian", "european", "japanese", "chinese",
+  "battle", "siege", "treaty", "revolt", "rebellion", "scandal", "earthquake", "hurricane", "credit", "war",
+]);
+
+function foldDiacritics(value: string): string {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/gu, "");
+}
+
+export function archiveInsideQueries(claim: VerifyClaim): string[] {
+  const phrases = archivePrimaryPhrases(claim);
+  const rare: Array<{ word: string; key: string }> = [];
+  const seenRare = new Set<string>();
+  for (const phrase of phrases) {
+    for (const match of phrase.match(/[\p{L}\p{M}][\p{L}\p{M}'’.-]*/gu) ?? []) {
+      const word = match.replace(/^['’-]+|['’-]+$/gu, "");
+      const key = normalizeSearchText(word);
+      if (key.length < 6 || SEARCH_STOPWORDS.has(key) || ARCHIVE_CONTEXT_TOKENS.has(key) || seenRare.has(key)) continue;
+      seenRare.add(key);
+      rare.push({ word, key });
+    }
+  }
+  rare.sort((a, b) => b.key.length - a.key.length);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const push = (query: string) => {
+    const cleaned = query.replace(/[\s.,;:()\[\]{}]+$/u, "").replace(/\s+/gu, " ").trim();
+    const key = cleaned.normalize("NFKC").toLowerCase();
+    if (!cleaned || !normalizeSearchText(cleaned) || seen.has(key)) return;
+    seen.add(key);
+    out.push(cleaned);
+  };
+  for (const row of rare.slice(0, 1)) push(row.word);
+  for (const phrase of phrases) {
+    push(phrase);
+    const folded = foldDiacritics(phrase);
+    if (folded !== phrase) push(folded);
+  }
+  return out.slice(0, 5);
+}
+
+function archiveSnippetScore(snippet: string, claim: VerifyClaim): number {
+  const cleaned = cleanArchiveSnippet(snippet);
+  const normalized = normalizeSearchText(cleaned);
+  if (normalized.length < 12) return 0;
+  let score = 0;
+  const claimTokens = new Set(contentTokens(`${claim.title} ${claim.description ?? ""} ${claim.place ?? ""}`));
+  for (const token of claimTokens) {
+    if (normalized.includes(token)) score += token.length >= 6 ? 8 : 4;
+  }
+  for (const phrase of archivePrimaryPhrases(claim)) {
+    const key = normalizeSearchText(phrase);
+    if (key && normalized.includes(key)) score += 18;
+  }
+  score += Math.min(10, Math.floor(cleaned.length / 100) * 2);
+  const dashCount = (cleaned.match(/[—–]/gu) ?? []).length;
+  if (dashCount >= 2) score -= dashCount * 10;
+  if (/\b\d{3,4}\s*[-–—]\s*\d{3,4}\b/u.test(cleaned)) score -= 12;
+  const letters = cleaned.match(/\p{L}/gu) ?? [];
+  const uppercase = cleaned.match(/\p{Lu}/gu) ?? [];
+  if (letters.length >= 30 && uppercase.length / letters.length > 0.55) score -= 12;
+  return score;
+}
+
+export function selectArchiveInsideSnippets(candidates: readonly string[], claim: VerifyClaim, max = 6): string[] {
+  const rows: Array<{ snippet: string; normalized: string; score: number; index: number }> = [];
+  const seen = new Set<string>();
+  candidates.forEach((raw, index) => {
+    const snippet = cleanArchiveSnippet(cleanText(raw));
+    const normalized = normalizeSearchText(snippet);
+    if (!normalized || seen.has(normalized)) return;
+    seen.add(normalized);
+    const score = archiveSnippetScore(snippet, claim);
+    if (score <= 4) return;
+    rows.push({ snippet, normalized, score, index });
+  });
+  rows.sort((a, b) => b.score - a.score || a.index - b.index);
+  const selected: Array<{ snippet: string; normalized: string }> = [];
+  for (const row of rows) {
+    if (selected.some((other) => other.normalized.includes(row.normalized) || row.normalized.includes(other.normalized))) continue;
+    selected.push(row);
+    if (selected.length >= max) break;
+  }
+  return selected.map((row) => row.snippet);
+}
+
+export function buildArchiveOrQuery(phrases: readonly string[]): string {
+  const seen = new Set<string>();
+  const clauses: string[] = [];
+  for (const phrase of phrases) {
+    const cleaned = phrase.replace(/["\r\n]+/gu, " ").replace(/\s+/gu, " ").trim();
+    const key = normalizeSearchText(cleaned);
+    if (!cleaned || seen.has(key)) continue;
+    seen.add(key);
+    clauses.push(`"${cleaned}"`);
+  }
+  return clauses.length > 0 ? `(${clauses.join(" OR ")}) AND mediatype:texts` : "mediatype:texts";
+}
+
+export function cleanArchiveSnippet(value: string): string {
+  return value.replace(/<[^>]+>/gu, "").replace(/\s+/gu, " ").trim();
+}
+
+export function wikipediaSearchQueries(claim: VerifyClaim): string[] {
+  const queries: string[] = [`${claim.title} ${claim.year}`];
+  const descriptionSentence = firstSentence(claim.description);
+  if (descriptionSentence) queries.push(descriptionSentence);
+  if (claim.place) queries.push(`${claim.title} ${claim.place}`);
+  const keyPhrase = archiveSearchPhrases(claim)[0];
+  if (keyPhrase) queries.push(`${keyPhrase} ${claim.year}`);
+  queries.push(claim.title);
+  return [...new Set(queries.map((query) => query.trim()).filter(Boolean))].slice(0, 5);
+}
+
+
 export function bestWindow(text: string, claim: VerifyClaim, maxChars = 3500): string {
   const compact = text.replace(/\s+/gu, " ").trim();
   if (compact.length <= maxChars) return compact;
-  const lower = compact.toLowerCase();
-  const needles = [
-    String(Math.abs(claim.year)),
-    ...claim.title.toLowerCase().split(/\s+/u).filter((word) => word.length >= 5),
-    ...(claim.place ?? "").toLowerCase().split(/[,;\s]+/u).filter((word) => word.length >= 4),
-  ];
-  let position = -1;
-  for (const needle of needles) {
-    position = lower.indexOf(needle);
-    if (position >= 0) break;
+  const tokens = new Set(contentTokens(`${claim.title} ${claim.description ?? ""} ${claim.place ?? ""}`));
+  const phrases = archivePrimaryPhrases(claim).map((phrase) => normalizeSearchText(phrase)).filter(Boolean);
+  const yearNeedle = String(Math.abs(claim.year));
+  const scoreAt = (start: number): number => {
+    const normalized = normalizeSearchText(compact.slice(start, start + maxChars));
+    let score = 0;
+    for (const token of tokens) {
+      if (normalized.includes(token)) score += token.length >= 6 ? 5 : 2;
+    }
+    for (const phrase of phrases) {
+      if (normalized.includes(phrase)) score += 14;
+    }
+    if (normalized.includes(yearNeedle)) score += 3;
+    return score;
+  };
+  const step = Math.max(200, Math.floor(maxChars / 2));
+  let bestStart = 0;
+  let bestScore = -1;
+  for (let start = 0; start < compact.length; start += step) {
+    const score = scoreAt(start);
+    if (score > bestScore) {
+      bestScore = score;
+      bestStart = start;
+    }
+    if (start + maxChars >= compact.length) break;
   }
-  if (position < 0) return compact.slice(0, maxChars);
-  const half = Math.floor(maxChars / 2);
-  const start = Math.max(0, position - half);
-  return compact.slice(start, start + maxChars).trim();
+  return compact.slice(bestStart, bestStart + maxChars).trim();
 }
 
 function wikidataTimeYear(value: unknown): number | null {
@@ -170,36 +424,47 @@ function wikidataFacts(entity: unknown): string {
   return bits.join(" ");
 }
 
+export function wikipediaExtractsApiUrl(lang: string, pageIds: readonly string[]): string {
+  const limit = Math.max(1, pageIds.length);
+  return `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts%7Cpageprops%7Cinfo&inprop=url&explaintext=1&exintro=1&exlimit=${limit}&format=json&redirects=1&pageids=${encodeURIComponent(pageIds.join("|"))}`;
+}
+
 async function wikipediaSearchInLanguage(claim: VerifyClaim, lang: string): Promise<RetrievalHit[]> {
-  const queries = [`${claim.title} ${claim.year}`, claim.place ? `${claim.title} ${claim.place}` : null].filter(
-    (value): value is string => typeof value === "string" && value.trim() !== "",
-  );
-  const pageIds: string[] = [];
+  const queries = wikipediaSearchQueries(claim);
+  const candidates: Array<{ pageid: string; title: string; queryIndex: number; rank: number }> = [];
+  const seenPageIds = new Set<string>();
   let lastStatus = 0;
-  for (const query of queries) {
-    const url = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=2&utf8=1&srsearch=${encodeURIComponent(query)}`;
+  for (const [queryIndex, query] of queries.entries()) {
+    const url = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&utf8=1&srsearch=${encodeURIComponent(query)}`;
     const result = await safeFetch(url);
     lastStatus = result.status || lastStatus;
     if (!result.ok) continue;
     const body = parseJson(result.text);
     const rows = asArray(body && typeof body === "object" ? (body as { query?: { search?: unknown } }).query?.search : []);
-    for (const row of rows) {
+    for (const [rank, row] of rows.entries()) {
       const pageid = (row as { pageid?: unknown }).pageid;
-      if (typeof pageid === "number" && !pageIds.includes(String(pageid))) pageIds.push(String(pageid));
-      if (pageIds.length >= 2) break;
+      const title = cleanText((row as { title?: unknown }).title);
+      if (typeof pageid !== "number" || seenPageIds.has(String(pageid))) continue;
+      seenPageIds.add(String(pageid));
+      candidates.push({ pageid: String(pageid), title, queryIndex, rank });
     }
-    if (pageIds.length >= 2) break;
   }
-  if (pageIds.length === 0) return [];
+  if (candidates.length === 0) return [];
+  candidates.sort((a, b) => (
+    scoreWikipediaTitle(b.title, claim) - scoreWikipediaTitle(a.title, claim) ||
+    a.queryIndex - b.queryIndex ||
+    a.rank - b.rank
+  ));
+  const pageIds = candidates.slice(0, 4).map((row) => row.pageid);
 
-  const extractUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts%7Cpageprops%7Cinfo&inprop=url&explaintext=1&format=json&redirects=1&pageids=${encodeURIComponent(pageIds.join("|"))}`;
+  const extractUrl = wikipediaExtractsApiUrl(lang, pageIds);
   const extractResult = await safeFetch(extractUrl);
   if (!extractResult.ok) return [];
   const body = parseJson(extractResult.text);
   const pages = body && typeof body === "object" ? (body as { query?: { pages?: unknown } }).query?.pages : null;
   if (!pages || typeof pages !== "object") return [];
-  const hits: RetrievalHit[] = [];
-  for (const page of Object.values(pages as Record<string, unknown>)) {
+  const scoredHits: Array<{ hit: RetrievalHit; evidenceScore: number; initialRank: number }> = [];
+  for (const [pageid, page] of Object.entries(pages as Record<string, unknown>)) {
     const row = page as {
       title?: unknown;
       extract?: unknown;
@@ -219,11 +484,16 @@ async function wikipediaSearchInLanguage(claim: VerifyClaim, lang: string): Prom
       const entity = entities && typeof entities === "object" ? (entities as Record<string, unknown>)[qid] : null;
       facts = wikidataFacts(entity);
     }
-    hits.push({ url, title, text: `${extract}${facts ? ` ${facts}` : ""}` });
-    if (hits.length >= 2) break;
+    const initialRank = candidates.findIndex((candidate) => candidate.pageid === pageid);
+    scoredHits.push({
+      hit: { url, title, text: `${extract}${facts ? ` ${facts}` : ""}` },
+      evidenceScore: scoreWikipediaEvidence(`${title} ${extract}`, claim),
+      initialRank: initialRank < 0 ? 999 : initialRank,
+    });
   }
+  scoredHits.sort((a, b) => b.evidenceScore - a.evidenceScore || a.initialRank - b.initialRank);
   void lastStatus;
-  return hits;
+  return scoredHits.slice(0, 2).map((row) => row.hit);
 }
 
 export const wikimediaAdapter: RetrievalAdapter = {
@@ -239,12 +509,38 @@ export const wikimediaAdapter: RetrievalAdapter = {
   },
 };
 
-type ArchiveDoc = {
+export type ArchiveDoc = {
   identifier?: unknown;
   title?: unknown;
   date?: unknown;
   description?: unknown;
 };
+
+export function rankArchiveSearchDocs<T extends ArchiveDoc>(docs: readonly T[], claim: VerifyClaim, limit = 4): T[] {
+  const rows: Array<{ doc: T; score: number; index: number }> = [];
+  const seenTitles = new Set<string>();
+  const claimTokens = new Set(contentTokens(`${claim.title} ${claim.description ?? ""} ${claim.place ?? ""}`));
+  const eventTitle = normalizeSearchText(claim.title);
+  const phrases = archivePrimaryPhrases(claim).map((phrase) => normalizeSearchText(phrase)).filter(Boolean);
+  docs.forEach((doc, index) => {
+    const title = cleanText(doc.title);
+    const normalizedTitle = normalizeSearchText(title);
+    const dedupeKey = normalizedTitle || normalizeSearchText(cleanText(doc.identifier));
+    if (!dedupeKey || seenTitles.has(dedupeKey)) return;
+    seenTitles.add(dedupeKey);
+    let score = 0;
+    if (eventTitle && normalizedTitle.includes(eventTitle)) score += 100;
+    for (const phrase of phrases) {
+      if (normalizedTitle.includes(phrase)) score += 80;
+    }
+    for (const token of claimTokens) {
+      if (normalizedTitle.includes(token)) score += token.length >= 6 ? 6 : 3;
+    }
+    rows.push({ doc, score, index });
+  });
+  rows.sort((a, b) => b.score - a.score || a.index - b.index);
+  return rows.slice(0, limit).map((row) => row.doc);
+}
 
 function archiveTextCandidate(files: unknown, identifier: string): string | null {
   for (const file of asArray(files)) {
@@ -259,18 +555,60 @@ function archiveTextCandidate(files: unknown, identifier: string): string | null
   return null;
 }
 
+async function archiveInsidePassages(identifier: string, metadataBody: unknown, claim: VerifyClaim): Promise<string[]> {
+  if (!metadataBody || typeof metadataBody !== "object") return [];
+  const row = metadataBody as Record<string, unknown>;
+  const host = cleanText(row.d1) || cleanText(row.d2);
+  const dir = cleanText(row.dir);
+  if (!host || !dir) return [];
+  const candidates: string[] = [];
+  for (const phrase of archiveInsideQueries(claim)) {
+    const cleaned = phrase.replace(/["\r\n]+/gu, " ").trim();
+    if (!cleaned) continue;
+    const query = cleaned.includes(" ") ? `"${cleaned}"` : cleaned;
+    const insideUrl = `https://${host}/fulltext/inside.php?item_id=${encodeURIComponent(identifier)}&doc=${encodeURIComponent(identifier)}&path=${encodeURIComponent(dir)}&q=${encodeURIComponent(query)}`;
+    const result = await safeFetch(insideUrl, { timeoutMs: 8000 });
+    if (!result.ok) continue;
+    const body = parseJson(result.text);
+    const matches = asArray(body && typeof body === "object" ? (body as { matches?: unknown }).matches : []);
+    candidates.push(...matches
+      .map((match) => cleanArchiveSnippet(cleanText((match as { text?: unknown }).text)))
+      .filter((snippet) => snippet.length >= 12)
+      .slice(0, 8));
+    if (selectArchiveInsideSnippets(candidates, claim, 4).length >= 4) break;
+  }
+  return selectArchiveInsideSnippets(candidates, claim, 8);
+}
+
+export function archiveEvidenceText(title: string, description: string, passages: readonly string[] = []): string {
+  const base = `${title}. ${description}`.trim();
+  if (passages.length === 0) return base;
+  return [base, "Matched passages:", ...passages].join(String.fromCharCode(10)).trim();
+}
+
 export const internetArchiveAdapter: RetrievalAdapter = {
   name: "internet_archive",
   async search(claim) {
-    const query = `${claim.title} ${claim.year} ${claim.place ?? ""} AND mediatype:texts`;
-    const searchUrl = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=date&fl%5B%5D=description&rows=5&output=json`;
-    const search = await safeFetch(searchUrl);
-    if (!search.ok) return [];
-    const body = parseJson(search.text);
-    const docs = asArray(body && typeof body === "object" ? (body as { response?: { docs?: unknown } }).response?.docs : []) as ArchiveDoc[];
-    const hits: RetrievalHit[] = [];
-    for (const doc of docs) {
-      if (hits.length >= 2) break;
+    const phrases = archiveSearchPhrases(claim);
+    const primaryQueries = archivePrimaryPhrases(claim).map((phrase) => {
+      const cleaned = phrase.replace(/["\r\n]+/gu, " ").replace(/\s+/gu, " ").trim();
+      return `"${cleaned}" AND mediatype:texts`;
+    });
+    const fallbackQuery = phrases.length > 0 ? buildArchiveOrQuery(phrases) : `${claim.title} ${claim.year} ${claim.place ?? ""} AND mediatype:texts`;
+    if (!primaryQueries.includes(fallbackQuery)) primaryQueries.push(fallbackQuery);
+    let docs: ArchiveDoc[] = [];
+    for (const query of primaryQueries) {
+      const searchUrl = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=date&fl%5B%5D=description&rows=5&output=json`;
+      const search = await safeFetch(searchUrl);
+      if (!search.ok) continue;
+      const body = parseJson(search.text);
+      docs = asArray(body && typeof body === "object" ? (body as { response?: { docs?: unknown } }).response?.docs : []) as ArchiveDoc[];
+      if (docs.length > 0) break;
+    }
+    if (docs.length === 0) return [];
+    const hits: Array<{ hit: RetrievalHit; score: number; index: number }> = [];
+    const rankedDocs = rankArchiveSearchDocs(docs, claim, 3);
+    for (const [docIndex, doc] of rankedDocs.entries()) {
       const identifier = typeof doc.identifier === "string" ? doc.identifier : "";
       if (!identifier) continue;
       const title = cleanText(doc.title) || identifier;
@@ -282,7 +620,12 @@ export const internetArchiveAdapter: RetrievalAdapter = {
       const fileName = archiveTextCandidate(files, identifier);
       let text = "";
       let url = `https://archive.org/details/${encodeURIComponent(identifier)}`;
-      if (fileName) {
+      const passages = await archiveInsidePassages(identifier, metadataBody, claim);
+      if (passages.length > 0) {
+        const description = Array.isArray(doc.description) ? cleanText(doc.description[0]) : cleanText(doc.description);
+        text = archiveEvidenceText(title, description, passages);
+      }
+      if (!text && fileName) {
         const downloadUrl = `https://archive.org/download/${encodeURIComponent(identifier)}/${encodeURIComponent(fileName)}`;
         const download = await safeFetch(downloadUrl, { headers: { Range: "bytes=0-1400000" } });
         if (download.ok && download.text.length > 500) {
@@ -292,12 +635,15 @@ export const internetArchiveAdapter: RetrievalAdapter = {
       }
       if (!text) {
         const description = Array.isArray(doc.description) ? cleanText(doc.description[0]) : cleanText(doc.description);
-        const date = cleanText(doc.date);
-        text = `${title}. ${date ? `Archive metadata date: ${date}.` : ""} ${description}`.trim();
+        text = archiveEvidenceText(title, description);
       }
-      if (text.length > 80) hits.push({ url, title, text });
+      if (text.length > 80) {
+        const evidenceScore = scoreWikipediaEvidence(`${title} ${text}`, claim) + (passages.length > 0 ? 30 : 0);
+        hits.push({ hit: { url, title, text }, score: evidenceScore, index: docIndex });
+      }
     }
-    return hits;
+    hits.sort((a, b) => b.score - a.score || a.index - b.index);
+    return hits.slice(0, 2).map((row) => row.hit);
   },
 };
 
@@ -344,7 +690,7 @@ export const openAlexAdapter: RetrievalAdapter = {
       const detailWork = detailBody && typeof detailBody === "object" ? (detailBody as Record<string, unknown>) : work;
       const text = openAlexWorkText(detailWork);
       const title = cleanText(detailWork.title ?? detailWork.display_name) || "OpenAlex work";
-      if (text.length > 80) hits.push({ url: apiUrl, title, text });
+      if (text.length > 40) hits.push({ url: apiUrl, title, text });
     }
     return hits;
   },
@@ -388,8 +734,8 @@ async function runAdapter(adapter: RetrievalAdapter, claim: VerifyClaim): Promis
 export async function retrieveEvidence(claim: VerifyClaim, adapters: readonly RetrievalAdapter[] = RETRIEVAL_ADAPTERS): Promise<RetrievalBundle> {
   const statuses: AdapterRunStatus[] = [];
   const allHits: RetrievalHit[] = [];
-  for (const adapter of adapters) {
-    const run = await runAdapter(adapter, claim);
+  const runs = await Promise.all(adapters.map((adapter) => runAdapter(adapter, claim)));
+  for (const run of runs) {
     statuses.push(run.status);
     allHits.push(...run.hits.slice(0, 2));
   }

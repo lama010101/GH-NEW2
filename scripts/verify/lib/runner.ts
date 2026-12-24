@@ -11,13 +11,14 @@ import { selectCellRoundRobin, type VerifySelectionCandidate } from "../../../sr
 import { VERIFY_PROTOCOL, type VerifyClaim, type VerifyResult } from "../../../src/core/verifyTypes";
 import { retrieveEvidence, type AdapterRunStatus, type RetrievalBundle } from "./retrieval";
 import {
+  OPENROUTER_MAX_TOKENS,
   ModelCircuitBreakers,
   assertWithinCallCaps,
   callOpenRouter,
   effectiveDailyCapCalls,
   type OpenRouterCatalogModel,
 } from "./openrouter";
-import { pickVerifyModels, supportsResponseJson, type PickedVerifyModels } from "./modelPicker";
+import { pickVerifyModels, preflightCallCount, supportsResponseJson, type PickedVerifyModels } from "./modelPicker";
 
 export type VerifyModels = NonNullable<PickedVerifyModels>;
 
@@ -149,7 +150,7 @@ async function callModelRole(input: {
     apiKey: input.apiKey,
     catalogModel: input.model,
     messages: input.messages,
-    maxTokens: 1200,
+    maxTokens: (OPENROUTER_MAX_TOKENS),
     json: supportsResponseJson(input.model),
     breakers: input.breakers,
   });
@@ -195,7 +196,7 @@ async function callModelRole(input: {
       apiKey: input.apiKey,
       catalogModel: input.model,
       messages: retryMessages,
-      maxTokens: 1200,
+      maxTokens: (OPENROUTER_MAX_TOKENS),
       json: supportsResponseJson(input.model),
       breakers: input.breakers,
     });
@@ -266,7 +267,7 @@ function readerPrompt(claim: VerifyClaim, bundle: RetrievalBundle): { role: "sys
       role: "user",
       content: JSON.stringify({
         instructions:
-          "Judge whether the claim title, signed integer year, and place are correct. verdict must be one of TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS. Cite exact quotes of at most 25 words copied from pack source text; use source_id values exactly. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,evidence,corrected.",
+          "Judge whether the claim title, signed integer year, and place are correct. verdict must be one of TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS. Cite exact quotes of at most 25 words copied from pack source text. evidence must be an array of objects, never strings, each exactly like {\"source_id\":\"S1\",\"quote\":\"exact copied words\"}. When relevant evidence is available, cite quotes from at least two different family values and include evidence for the correct year and place. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,evidence,corrected.",
         claim: claimForPrompt(claim),
         evidence_pack: pack,
       }),
@@ -294,7 +295,7 @@ function judgePrompt(claim: VerifyClaim, proven: ProvenQuote[]): { role: "system
       role: "user",
       content: JSON.stringify({
         instructions:
-          "Judge the claim using only this evidence. verdict must be TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS,INSUFFICIENT. Output keys: verdict,title_ok,year_ok,place_ok,reason,corrected.",
+          "Judge the claim using only this evidence. verdict must be TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS,INSUFFICIENT. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,reason,corrected.",
         claim: claimForPrompt(claim),
         proven_evidence: evidence,
       }),
@@ -442,7 +443,7 @@ export async function runClaimsMode(input: {
   const breakers = new ModelCircuitBreakers();
   const results: VerifyResult[] = [];
   const executions: VerifyExecution[] = [];
-  let usedCalls = models.evidence.length;
+  let usedCalls = preflightCallCount(models.evidence);
   const cap = input.maxCalls ?? 60;
   for (const claim of input.claims) {
     if (usedCalls >= cap) throw new Error("run_call_cap");
@@ -451,8 +452,11 @@ export async function runClaimsMode(input: {
     results.push(execution.result);
     usedCalls += execution.result.calls;
   }
-  return { results, executions, models, preflight_calls: models.evidence.length };
+  return { results, executions, models, preflight_calls: preflightCallCount(models.evidence) };
 }
+
+export const EVENT_CANDIDATE_RECHECK_CONDITION =
+  "(er.checked_at is null or (er.protocol = $1 and (er.needs_recheck is true or er.checked_at < now() - interval '30 days')))";
 
 export type VerifySettings = Record<string, string>;
 
@@ -611,7 +615,7 @@ export async function runEventsMode(input: {
   const dailyCapCalls = effectiveDailyCapCalls(configuredDailyCap, credits);
   const maxItems = Number(settings.verify_max_items_per_run ?? 20);
   const alreadyDailyCalls = await dailyCallsMade(input.pool);
-  let runCalls = models.evidence.length;
+  let runCalls = preflightCallCount(models.evidence);
   let cost = 0;
   let halted = false;
   let haltReason: string | null = null;
@@ -624,7 +628,7 @@ export async function runEventsMode(input: {
       input.write ? "write" : "dry",
       JSON.stringify({
         models: { a: models.a.id, b: models.b.id, c: models.c?.id ?? null },
-        preflight_calls: models.evidence.length,
+        preflight_calls: preflightCallCount(models.evidence),
         credits_tier_clamped: credits !== null && credits < 10,
         run_cap_calls: runCapCalls,
         daily_cap_calls: dailyCapCalls,
@@ -647,7 +651,7 @@ export async function runEventsMode(input: {
         and e.retired_at is null
         and q.done_at is null
         and (er.verdict is null or er.needs_recheck is true or er.verdict not in ('FALSE','WRONG_YEAR','WRONG_PLACE','MISNAMED','NOT_REAL'))
-        and (er.checked_at is null or er.protocol is distinct from $1 or er.checked_at < now() - interval '30 days')
+        and ${EVENT_CANDIDATE_RECHECK_CONDITION}
       group by e.id, e.title, e.description, e.event_year, l.display_name, l.country, l.continent, l.latitude, l.longitude, er.checked_at, er.protocol`,
     [VERIFY_PROTOCOL],
   );

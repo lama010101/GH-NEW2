@@ -106,6 +106,12 @@ describe("verifyConsensus branch table", () => {
       needs_recheck: true,
     },
     {
+      name: "a missing independent assessment is UNVERIFIABLE even when evidence exists",
+      input: { a: assessment("A", "TRUE"), b: null, proven: trueEvidence },
+      verdict: "UNVERIFIABLE",
+      reason: "missing_assessment",
+    },
+    {
       name: "a two-of-three wrong majority is accepted under the same evidence rule",
       input: {
         a: assessment("A", "FALSE", { corrected: { title: "Correct Name" } }),

@@ -1,7 +1,8 @@
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 export const OPENROUTER_RATE_PER_MINUTE = 15;
 export const OPENROUTER_CALL_TIMEOUT_MS = 60_000;
-export const OPENROUTER_MAX_TOKENS = 1500;
+export const OPENROUTER_MAX_TOKENS = 4000;
+export const OPENROUTER_REASONING_MAX_TOKENS = 1000;
 
 export type OpenRouterCatalogModel = {
   id: string;
@@ -62,8 +63,9 @@ export class ModelCircuitBreakers {
 }
 
 export function providerPrefix(slug: string): string {
-  const slash = slug.indexOf("/");
-  return slash > 0 ? slug.slice(0, slash) : slug;
+  const normalized = slug.replace(/^~+/u, "");
+  const slash = normalized.indexOf("/");
+  return slash > 0 ? normalized.slice(0, slash) : normalized;
 }
 
 function priceIsZero(value: unknown): boolean {
@@ -74,7 +76,7 @@ export function catalogFreeCandidate(model: OpenRouterCatalogModel): boolean {
   const input = model.architecture?.input_modalities;
   const output = model.architecture?.output_modalities;
   const textOnly =
-    Array.isArray(input) && input.length > 0 && input.every((modality) => modality === "text") &&
+    Array.isArray(input) && input.includes("text") &&
     Array.isArray(output) && output.length > 0 && output.every((modality) => modality === "text");
   return (
     typeof model.id === "string" &&
@@ -114,7 +116,7 @@ export function buildChatBody(input: {
   };
   if (input.json) {
     body.response_format = { type: "json_object" };
-    body.reasoning = { exclude: true, effort: "low" };
+    body.reasoning = { exclude: true, max_tokens: (OPENROUTER_REASONING_MAX_TOKENS) };
   }
   assertNoForbiddenModelParameters(body);
   return body;
@@ -195,6 +197,7 @@ export async function callOpenRouter(input: {
   allowPaid?: boolean;
   breakers?: ModelCircuitBreakers;
   fetchImpl?: typeof fetch;
+  bodyTimeoutMs?: number;
 }): Promise<OpenRouterCallResult> {
   const started = Date.now();
   const model = input.catalogModel;
@@ -246,7 +249,20 @@ export async function callOpenRouter(input: {
   }
   clearTimeout(timeout);
 
-  const rawText = await response.text().catch(() => "");
+  const remainingTotalTimeout = Math.max(1_000, OPENROUTER_CALL_TIMEOUT_MS + 5_000 - (Date.now() - started));
+  const bodyTimeoutMs = Math.max(1, input.bodyTimeoutMs ?? remainingTotalTimeout);
+  let bodyTimedOut = false;
+  const rawText = await Promise.race([
+    response.text().catch(() => ""),
+    new Promise<string>((resolve) => setTimeout(() => {
+      bodyTimedOut = true;
+      resolve("");
+    }, bodyTimeoutMs)),
+  ]);
+  if (bodyTimedOut) {
+    input.breakers?.recordFailure(model.id);
+    return fail(response.status, "timeout");
+  }
   let parsed: unknown = null;
   try {
     parsed = rawText ? JSON.parse(rawText) : null;
