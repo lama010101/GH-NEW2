@@ -9,6 +9,12 @@ import {
 } from "../../../src/core/verifyConsensus";
 import { selectCellRoundRobin, type VerifySelectionCandidate } from "../../../src/core/verifySelect";
 import { VERIFY_PROTOCOL, type VerifyClaim, type VerifyResult } from "../../../src/core/verifyTypes";
+import {
+  assessmentWithRepairedCitations,
+  proofCoverageRegresses,
+  provenCitationQuality,
+  readerCitationRepairReason,
+} from "../../../src/core/verifyCitationQuality";
 import { retrieveEvidence, type AdapterRunStatus, type RetrievalBundle } from "./retrieval";
 import {
   OPENROUTER_MAX_TOKENS,
@@ -255,7 +261,15 @@ function claimForPrompt(claim: VerifyClaim): Record<string, unknown> {
   };
 }
 
-function readerPrompt(claim: VerifyClaim, bundle: RetrievalBundle): { role: "system" | "user"; content: string }[] {
+const READER_INSTRUCTIONS =
+  "Judge whether the claim title, signed integer year, and place are correct. verdict must be one of TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS. Cite exact quotes of at most 25 words copied from pack source text. evidence must be an array of objects, never strings, each exactly like {\"source_id\":\"S1\",\"quote\":\"exact copied words\"}. When relevant evidence is available, cite quotes from at least two different family values and include evidence for the correct year and place. Before finalizing, check that your evidence actually uses at least two different family values when the pack contains relevant sources from at least two families; do not ignore non-wikimedia sources. Prefer prose sentences that explicitly connect the event, year, and place. Never cite bare metadata or provenance lines such as 'Wikidata year statements', 'Wikidata coordinate statements', 'Archive metadata date', or 'Publication year' when prose or bibliographic title evidence is available. Do not force irrelevant citations; if cross-family evidence is not relevant, say UNVERIFIABLE or AMBIGUOUS. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,evidence,corrected.";
+
+function readerMessages(
+  claim: VerifyClaim,
+  bundle: RetrievalBundle,
+  instructions: string,
+  repairFeedback: Record<string, unknown> | null = null,
+): { role: "system" | "user"; content: string }[] {
   const pack = bundle.sources.map((source) => ({ id: source.id, family: source.family, url: source.url, text: source.text }));
   return [
     {
@@ -266,8 +280,8 @@ function readerPrompt(claim: VerifyClaim, bundle: RetrievalBundle): { role: "sys
     {
       role: "user",
       content: JSON.stringify({
-        instructions:
-          "Judge whether the claim title, signed integer year, and place are correct. verdict must be one of TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS. Cite exact quotes of at most 25 words copied from pack source text. evidence must be an array of objects, never strings, each exactly like {\"source_id\":\"S1\",\"quote\":\"exact copied words\"}. When relevant evidence is available, cite quotes from at least two different family values and include evidence for the correct year and place. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,evidence,corrected.",
+        instructions,
+        repair_feedback: repairFeedback,
         claim: claimForPrompt(claim),
         evidence_pack: pack,
       }),
@@ -275,7 +289,27 @@ function readerPrompt(claim: VerifyClaim, bundle: RetrievalBundle): { role: "sys
   ];
 }
 
-function judgePrompt(claim: VerifyClaim, proven: ProvenQuote[]): { role: "system" | "user"; content: string }[] {
+function readerPrompt(claim: VerifyClaim, bundle: RetrievalBundle): { role: "system" | "user"; content: string }[] {
+  return readerMessages(claim, bundle, READER_INSTRUCTIONS);
+}
+
+function readerRepairPrompt(
+  claim: VerifyClaim,
+  bundle: RetrievalBundle,
+  reason: "no_exact_proven_citations" | "missing_independent_family_citations",
+): { role: "system" | "user"; content: string }[] {
+  const families = [...new Set(bundle.sources.map((source) => source.family).filter(Boolean))].sort();
+  return readerMessages(claim, bundle, READER_INSTRUCTIONS, {
+    reason,
+    available_families: families,
+    instruction:
+      reason === "no_exact_proven_citations"
+        ? "Your previous evidence produced no exact mechanically proven citations. Return again only with exact copied quotes that are relevant to the claim; if none exist, use UNVERIFIABLE or AMBIGUOUS with empty evidence."
+        : "Your previous evidence did not cite the available independent source families. Check the non-wikimedia sources before answering; cite them only when relevant, otherwise use UNVERIFIABLE or AMBIGUOUS rather than forcing citations.",
+  });
+}
+
+export function judgePrompt(claim: VerifyClaim, proven: ProvenQuote[]): { role: "system" | "user"; content: string }[] {
   const evidence = proven
     .filter((row) => !row.discarded && row.proof.found)
     .map((row) => ({
@@ -295,7 +329,7 @@ function judgePrompt(claim: VerifyClaim, proven: ProvenQuote[]): { role: "system
       role: "user",
       content: JSON.stringify({
         instructions:
-          "Judge the claim using only this evidence. verdict must be TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS,INSUFFICIENT. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,reason,corrected.",
+          "Judge the claim using only this evidence. For title_ok, compare meaning rather than exact punctuation, capitalization, emphasis, or presentation: title_ok is true when the claim title refers to the same historical event, and false only when it names a different event or materially misnames it. verdict must be TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS,INSUFFICIENT. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,reason,corrected.",
         claim: claimForPrompt(claim),
         proven_evidence: evidence,
       }),
@@ -364,9 +398,34 @@ export async function verifyClaim(input: {
   cost += aCall.invocation.cost_usd;
   if (aCall.halt_reason) throw new VerifyHaltError(aCall.halt_reason);
   if (aCall.defer) throw new VerifyDeferError();
-  const a = aCall.assessment;
+  let a = aCall.assessment;
   const citations = a && "evidence" in a && Array.isArray(a.evidence) ? a.evidence : [];
-  const proven = proveQuotes({ claim, sources: retrieval.sources, citations });
+  let proven = proveQuotes({ claim, sources: retrieval.sources, citations });
+  const repairReason = readerCitationRepairReason({ claim, sources: retrieval.sources, proven });
+  if (a && repairReason) {
+    const repairCall = await callModelRole({
+      apiKey: input.apiKey,
+      model: input.models.a,
+      role: "A",
+      messages: readerRepairPrompt(claim, retrieval, repairReason),
+      breakers: input.breakers,
+    });
+    invocations.push(repairCall.invocation);
+    calls += repairCall.calls;
+    cost += repairCall.invocation.cost_usd;
+    if (repairCall.halt_reason) throw new VerifyHaltError(repairCall.halt_reason);
+    if (repairCall.defer) throw new VerifyDeferError();
+    if (repairCall.assessment) {
+      const repairCitations = Array.isArray((repairCall.assessment as { evidence?: unknown }).evidence)
+        ? ((repairCall.assessment as { evidence?: unknown }).evidence as VerifyCitation[])
+        : [];
+      const repairProven = proveQuotes({ claim, sources: retrieval.sources, citations: repairCitations });
+      if (provenCitationQuality(repairProven) > provenCitationQuality(proven) && !proofCoverageRegresses(proven, repairProven)) {
+        a = assessmentWithRepairedCitations(a, repairCitations);
+        proven = repairProven;
+      }
+    }
+  }
   const surviving = proven.filter((row) => !row.discarded && row.proof.found);
 
   const bCall = await callModelRole({

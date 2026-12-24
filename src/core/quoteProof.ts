@@ -95,6 +95,27 @@ export function placeTokens(place: string | null): string[] {
   return [...out].sort((a, b) => b.length - a.length);
 }
 
+export function proofPlaceTokens(place: string | null): string[] {
+  if (!place) return [];
+  const out = new Set<string>();
+  const full = normalizeProofText(place);
+  const parts = place
+    .split(/[,;()]/u)
+    .map((part) => normalizeProofText(part))
+    .filter((part) => part.length >= 4 && !GENERIC_PLACE_WORDS.has(part));
+  if (parts.length > 1) {
+    if (full.length >= 4) out.add(full);
+    const locality = parts[0];
+    out.add(locality);
+    for (const word of locality.split(" ")) {
+      if (word.length >= 5 && !GENERIC_PLACE_WORDS.has(word)) out.add(word);
+    }
+    return [...out].sort((a, b) => b.length - a.length);
+  }
+  if (full.length >= 4 && !GENERIC_PLACE_WORDS.has(full)) out.add(full);
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
 function locateSegments(sourceText: string, quote: string): { start: number; end: number } | null {
   const source = normalizeProofText(sourceText);
   const segments = quoteSegments(quote);
@@ -146,7 +167,7 @@ export function proveQuote(input: {
   const location = quote ? locateSegments(source.text, quote) : null;
   const context = contextAround(source.text, location);
   const quoteNormalized = normalizeProofText(quote);
-  const tokens = placeTokens(input.claim.place);
+  const tokens = proofPlaceTokens(input.claim.place);
   const place =
     location !== null &&
     tokens.some((token) => tokenInText(quoteNormalized, token) || tokenInText(context, token));

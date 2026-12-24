@@ -155,7 +155,7 @@ type PickVerifyModelsInput = {
 };
 
 const READER_PREFLIGHT_INSTRUCTIONS =
-  "Judge whether the claim title, signed integer year, and place are correct. verdict must be one of TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS. Cite exact quotes of at most 25 words copied from pack source text. evidence must be an array of objects, never strings, each exactly like {\"source_id\":\"S1\",\"quote\":\"exact copied words\"}. When relevant evidence is available, cite quotes from at least two different family values and include evidence for the correct year and place. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,evidence,corrected.";
+  "Judge whether the claim title, signed integer year, and place are correct. verdict must be one of TRUE,FALSE,WRONG_YEAR,WRONG_PLACE,MISNAMED,NOT_REAL,GENERIC,UNVERIFIABLE,AMBIGUOUS. Cite exact quotes of at most 25 words copied from pack source text. evidence must be an array of objects, never strings, each exactly like {\"source_id\":\"S1\",\"quote\":\"exact copied words\"}. When relevant evidence is available, cite quotes from at least two different family values and include evidence for the correct year and place. Before finalizing, check that your evidence actually uses at least two different family values when the pack contains relevant sources from at least two families; do not ignore non-wikimedia sources. corrected must be null or an object containing only corrected year,title,place. Output keys: verdict,title_ok,year_ok,place_ok,evidence,corrected.";
 
 function preflightClaim() {
   return {

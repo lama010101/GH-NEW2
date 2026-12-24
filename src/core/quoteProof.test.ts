@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeProofText, placeTokens, proveQuote, proveQuotes, type VerifyEvidenceSource } from "./quoteProof";
+import { normalizeProofText, placeTokens, proofPlaceTokens, proveQuote, proveQuotes, type VerifyEvidenceSource } from "./quoteProof";
 import { SAFE_FETCH_MAX_BYTES, assertBodySize, isForbiddenIp, validateUrlSafety } from "../../scripts/verify/lib/safeFetch";
 
 const claim = { year: 1066, place: "Hastings, England" };
@@ -107,6 +107,37 @@ describe("quoteProof normalization and mechanical proof", () => {
     expect(placeTokens("Hastings, England")).toContain("hastings");
     expect(placeTokens("Hastings, England")).toContain("england");
   });
+
+  it("does not let a broad country component prove a specific city or venue", () => {
+    const usClaim = { year: 1846, place: "Washington, D.C., United States, United States" };
+    const row = proveQuote({
+      claim: usClaim,
+      sources: [source("The San Luis Potosí campaign of the Mexican-American War involved United States forces in 1846.")],
+      citation: { source_id: "S1", quote: "The San Luis Potosí campaign of the Mexican-American War involved United States forces in 1846" },
+    });
+    expect(row.proof.found).toBe(true);
+    expect(row.proof.year).toBe(true);
+    expect(row.proof.place).toBe(false);
+  });
+
+  it("still proves the specific leading locality when present", () => {
+    const usClaim = { year: 1846, place: "Washington, D.C., United States, United States" };
+    const row = proveQuote({
+      claim: usClaim,
+      sources: [source("Congress approved the declaration in Washington in 1846 during the Mexican-American War.")],
+      citation: { source_id: "S1", quote: "Congress approved the declaration in Washington in 1846" },
+    });
+    expect(row.proof).toEqual({ found: true, year: true, place: true });
+  });
+
+  it("uses precise leading-locality tokens rather than parent administrative tokens", () => {
+    const tokens = proofPlaceTokens("Washington, D.C., United States, United States");
+    expect(tokens).toContain("washington");
+    expect(tokens).not.toContain("united states");
+    expect(tokens).not.toContain("united");
+    expect(tokens).not.toContain("states");
+  });
+
 });
 
 describe("safeFetch SSRF guards", () => {

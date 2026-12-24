@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   archiveSearchPhrases,
@@ -9,12 +11,15 @@ import {
   wikipediaSearchQueries,
   retrieveEvidence,
   wikipediaExtractsApiUrl,
+  wikipediaFullExtractApiUrl,
   archiveInsideQueries,
   archiveEvidenceText,
   rankArchiveSearchDocs,
   selectArchiveInsideSnippets,
   bestWindow,
   mapWithConcurrency,
+  openAlexSearchQueries,
+  archiveAdvancedSearchUrl,
 } from "./retrieval";
 import type { VerifyClaim } from "../../../src/core/verifyTypes";
 
@@ -26,6 +31,17 @@ const lazic: VerifyClaim = {
   lat: null,
   lon: null,
   description: "In 544, during the Lazic War between the Byzantine Empire and the Sassanian Empire, Byzantine forces under General Dagisthaeus laid siege to the fortress city of Petra in Lazica.",
+};
+
+
+const usmex: VerifyClaim = {
+  ref: "test:usmex",
+  title: "United States Declares War on Mexico!",
+  year: 1846,
+  place: "Washington, D.C., United States",
+  lat: null,
+  lon: null,
+  description: "On May 13, 1846, the United States Congress overwhelmingly approved a declaration of war against Mexico, marking the official start of the Mexican-American War.",
 };
 
 const credit: VerifyClaim = {
@@ -76,6 +92,23 @@ describe("wikipediaExtractsApiUrl", () => {
     expect(url).toContain("exlimit=3");
     expect(url).toContain("pageids=1%7C2%7C3");
   });
+
+  it("can request a full article extract for one selected page without the intro cap", () => {
+    const url = wikipediaFullExtractApiUrl("en", "123");
+    expect(url).toContain("explaintext=1");
+    expect(url).toContain("pageids=123");
+    expect(url).not.toContain("exintro=1");
+  });
+});
+
+
+describe("archiveAdvancedSearchUrl", () => {
+  it("requests enough metadata rows for credibility ranking instead of trusting the first few search hits", () => {
+    const url = archiveAdvancedSearchUrl('"Mexican-American War" AND mediatype:texts');
+    expect(url).toContain("rows=20");
+    expect(url).toContain("fl%5B%5D=identifier");
+    expect(url).toContain("output=json");
+  });
 });
 
 describe("archiveSearchPhrases", () => {
@@ -91,6 +124,37 @@ describe("archiveSearchPhrases", () => {
   });
 });
 
+
+describe("openAlexSearchQueries", () => {
+  it("uses distinctive entity phrases with the claim year before broad title fallbacks", () => {
+    const oscar: VerifyClaim = {
+      ref: "test:oscar",
+      title: "Clint Eastwood Wins Best Director Oscar",
+      year: 1992,
+      place: "Los Angeles, California, United States",
+      lat: null,
+      lon: null,
+      description: "In 1992, Clint Eastwood won the Academy Award for Best Director for his work on the Western film Unforgiven.",
+    };
+    const queries = openAlexSearchQueries(oscar);
+    expect(queries).toContain("Clint Eastwood 1992");
+    expect(queries.indexOf("Clint Eastwood 1992")).toBeLessThan(queries.indexOf(`${oscar.title} 1992`));
+  });
+
+  it("extracts person entities after the first description sentence for retrieval queries", () => {
+    const thai: VerifyClaim = {
+      ref: "test:thai",
+      title: "1957 Thai General Election and Military Coup",
+      year: 1957,
+      place: "Bangkok, Thailand, Thailand",
+      lat: null,
+      lon: null,
+      description: "In 1957, Thailand experienced intense political turbulence marked by the general election in February. The year culminated in a dramatic military coup led by Field Marshal Sarit Thanarat in September, overthrowing the government of then-Prime Minister Plaek Phibunsongkhram.",
+    };
+    expect(archiveSearchPhrases(thai).some((phrase) => phrase.includes("Sarit Thanarat"))).toBe(true);
+    expect(openAlexSearchQueries(thai).some((query) => query.includes("Sarit Thanarat") && query.includes("1957"))).toBe(true);
+  });
+});
 
 describe("archivePrimaryPhrases", () => {
   it("prefers precise event phrases over broad contextual empires or places", () => {
@@ -180,6 +244,38 @@ describe("rankArchiveSearchDocs", () => {
     expect(ranked[0]?.identifier).toBe("dedicated");
   });
 
+
+  it("prefers dated scholarly histories over undated user fiction with a similar title", () => {
+    const ranked = rankArchiveSearchDocs([
+      { identifier: "fanfic", title: "The Mexican American War", description: "A young man time travels to the Mexican American War and must survive." },
+      { identifier: "scholarly", title: "A short, offhand, killing affair : soldiers and social conflict during the Mexican-American War", date: "2002-01-01T00:00:00Z", description: "Includes bibliographical references and index" },
+    ], usmex);
+    expect(ranked[0]?.identifier).toBe("scholarly");
+  });
+
+  it("does not emit bibliographic metadata alone as archive evidence", () => {
+    const source = readFileSync(resolve(__dirname, "retrieval.ts"), "utf8");
+    expect(source).not.toContain("text = archiveEvidenceText(title, description);");
+  });
+
+  it("examines a wider ranked candidate set so accessible full-text books can outrank controlled metadata-only items", () => {
+    const source = readFileSync(resolve(__dirname, "retrieval.ts"), "utf8");
+    expect(source).toContain("rankArchiveSearchDocs(docs, claim, 8)");
+  });
+
+
+  it("does not use unfiltered whole-book downloads as archive evidence", () => {
+    const source = readFileSync(resolve(__dirname, "retrieval.ts"), "utf8");
+    expect(source).not.toContain("https://archive.org/download/");
+  });
+
+
+  it("bounds archive candidate expansion to a wall-clock retrieval budget", () => {
+    const source = readFileSync(resolve(__dirname, "retrieval.ts"), "utf8");
+    expect(source).toContain("ARCHIVE_RETRIEVAL_BUDGET_MS");
+    expect(source).toContain("remainingArchiveBudgetMs");
+  });
+
   it("deduplicates copies of the same work while preserving distinct editions", () => {
     const ranked = rankArchiveSearchDocs([
       { identifier: "copy1", title: "The Credit Mobilier of America" },
@@ -190,7 +286,51 @@ describe("rankArchiveSearchDocs", () => {
   });
 });
 
+
+  it("scores a long article by its best focused evidence window rather than scattered token accumulation", () => {
+    const mexicoClaim = {
+      ...credit,
+      title: "United States Declares War on Mexico!",
+      year: 1846,
+      place: "Washington, D.C., United States, United States",
+      description: "On May 13, 1846, the United States Congress overwhelmingly approved a declaration of war against Mexico, marking the official start of the Mexican-American War.",
+    };
+    const pad = (length: number) => "neutral filler ".repeat(Math.ceil(length / "neutral filler ".length)).slice(0, length);
+    const scattered =
+      "Washington declares overwhelmingly. " + pad(2500) +
+      "approved declaration against marking official start. " + pad(2500) +
+      "United States Congress Mexico Mexican American war May 1846. " + pad(2500) +
+      "Washington United States Mexico war.";
+    const strongestCluster = "United States Congress Mexico Mexican American war May 1846.";
+    const exactEvidence = "On May 13, 1846, the United States Congress passed an act declaring war against Mexico. The declaration resulted in the Mexican-American War.";
+    const yearOverview = "1846 in the United States. Events. Washington. United States. Mexico. War. Congress. " + pad(2000) + "Governors and senators list.";
+    // focused-window invariant: distant clusters must not accumulate beyond the best single window
+    expect(scoreWikipediaEvidence(scattered, mexicoClaim)).toBeLessThanOrEqual(scoreWikipediaEvidence(strongestCluster, mexicoClaim) + 6);
+    // production regression: exact event evidence must clearly outrank year-overview accumulation
+    expect(scoreWikipediaEvidence(exactEvidence, mexicoClaim)).toBeGreaterThan(scoreWikipediaEvidence(yearOverview, mexicoClaim) * 2);
+  });
+
 describe("bestWindow", () => {
+
+  it("anchors a deep event sentence instead of a token-rich bibliography window", () => {
+    const mexicoClaim = {
+      ...credit,
+      title: "United States Declares War on Mexico!",
+      year: 1846,
+      place: "Washington, D.C., United States, United States",
+      description: "On May 13, 1846, the United States Congress overwhelmingly approved a declaration of war against Mexico, marking the official start of the Mexican-American War.",
+    };
+    const pad = (length: number) => "neutral filler ".repeat(Math.ceil(length / "neutral filler ".length)).slice(0, length);
+    const exactSentence = "The U.S. Congress approved the declaration of war against Mexico on May 13, 1846. The official start of hostilities was between the United States and Mexican American forces.";
+    const exactZone = pad(1200) + exactSentence + pad(2300 - exactSentence.length);
+    const seeSentence = "Bibliography of the Mexican American War, Washington official records, United States Congress, Mexico, United States, Mexican American war, May 1846.";
+    const seeZone = pad(1200) + seeSentence + pad(2300 - seeSentence.length);
+    const text = pad(40250) + exactZone + pad(119000 - 40250 - 3500) + seeZone;
+    const window = bestWindow(text, mexicoClaim, 3500);
+    expect(window).toContain("Congress approved the declaration of war against Mexico");
+    expect(window).not.toContain("Bibliography of the Mexican American War");
+  });
+
   it("chooses the window with event-specific evidence rather than the first bare year occurrence", () => {
     const prefix = `1873 publication catalogue filler. ${"unrelated text ".repeat(180)}`;
     const evidence = "The Credit Mobilier scandal broke in 1873 in Washington, revealing corruption in the Union Pacific Railroad.";
