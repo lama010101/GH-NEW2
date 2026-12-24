@@ -58,6 +58,24 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
+export async function mapWithConcurrency<T, U>(
+  rows: readonly T[],
+  concurrency: number,
+  mapper: (row: T, index: number) => Promise<U>,
+): Promise<U[]> {
+  const out = new Array<U>(rows.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(concurrency, rows.length)) }, async () => {
+    while (next < rows.length) {
+      const index = next;
+      next += 1;
+      out[index] = await mapper(rows[index], index);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
 function domainOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./u, "").toLowerCase();
@@ -434,9 +452,12 @@ async function wikipediaSearchInLanguage(claim: VerifyClaim, lang: string): Prom
   const candidates: Array<{ pageid: string; title: string; queryIndex: number; rank: number }> = [];
   const seenPageIds = new Set<string>();
   let lastStatus = 0;
-  for (const [queryIndex, query] of queries.entries()) {
+  const searchRows = await mapWithConcurrency(queries, 3, async (query, queryIndex) => {
     const url = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&utf8=1&srsearch=${encodeURIComponent(query)}`;
     const result = await safeFetch(url);
+    return { queryIndex, result };
+  });
+  for (const { queryIndex, result } of searchRows) {
     lastStatus = result.status || lastStatus;
     if (!result.ok) continue;
     const body = parseJson(result.text);
@@ -463,8 +484,8 @@ async function wikipediaSearchInLanguage(claim: VerifyClaim, lang: string): Prom
   const body = parseJson(extractResult.text);
   const pages = body && typeof body === "object" ? (body as { query?: { pages?: unknown } }).query?.pages : null;
   if (!pages || typeof pages !== "object") return [];
-  const scoredHits: Array<{ hit: RetrievalHit; evidenceScore: number; initialRank: number }> = [];
-  for (const [pageid, page] of Object.entries(pages as Record<string, unknown>)) {
+  const pageEntries = Object.entries(pages as Record<string, unknown>);
+  const scoredRows = await mapWithConcurrency(pageEntries, 4, async ([pageid, page]) => {
     const row = page as {
       title?: unknown;
       extract?: unknown;
@@ -474,7 +495,7 @@ async function wikipediaSearchInLanguage(claim: VerifyClaim, lang: string): Prom
     const title = cleanText(row.title);
     const extract = cleanText(row.extract).slice(0, 6000);
     const url = typeof row.fullurl === "string" ? row.fullurl : "";
-    if (!title || !extract || !url) continue;
+    if (!title || !extract || !url) return null;
     let facts = "";
     const qid = typeof row.pageprops?.wikibase_item === "string" ? row.pageprops.wikibase_item : "";
     if (qid) {
@@ -485,12 +506,13 @@ async function wikipediaSearchInLanguage(claim: VerifyClaim, lang: string): Prom
       facts = wikidataFacts(entity);
     }
     const initialRank = candidates.findIndex((candidate) => candidate.pageid === pageid);
-    scoredHits.push({
+    return {
       hit: { url, title, text: `${extract}${facts ? ` ${facts}` : ""}` },
       evidenceScore: scoreWikipediaEvidence(`${title} ${extract}`, claim),
       initialRank: initialRank < 0 ? 999 : initialRank,
-    });
-  }
+    };
+  });
+  const scoredHits = scoredRows.filter((row): row is { hit: RetrievalHit; evidenceScore: number; initialRank: number } => row !== null);
   scoredHits.sort((a, b) => b.evidenceScore - a.evidenceScore || a.initialRank - b.initialRank);
   void lastStatus;
   return scoredHits.slice(0, 2).map((row) => row.hit);
@@ -606,15 +628,14 @@ export const internetArchiveAdapter: RetrievalAdapter = {
       if (docs.length > 0) break;
     }
     if (docs.length === 0) return [];
-    const hits: Array<{ hit: RetrievalHit; score: number; index: number }> = [];
     const rankedDocs = rankArchiveSearchDocs(docs, claim, 3);
-    for (const [docIndex, doc] of rankedDocs.entries()) {
+    const hitRows = await mapWithConcurrency(rankedDocs, 3, async (doc, docIndex) => {
       const identifier = typeof doc.identifier === "string" ? doc.identifier : "";
-      if (!identifier) continue;
+      if (!identifier) return null;
       const title = cleanText(doc.title) || identifier;
       const metadataUrl = `https://archive.org/metadata/${encodeURIComponent(identifier)}`;
       const metadata = await safeFetch(metadataUrl);
-      if (!metadata.ok) continue;
+      if (!metadata.ok) return null;
       const metadataBody = parseJson(metadata.text);
       const files = metadataBody && typeof metadataBody === "object" ? (metadataBody as { files?: unknown }).files : [];
       const fileName = archiveTextCandidate(files, identifier);
@@ -637,11 +658,11 @@ export const internetArchiveAdapter: RetrievalAdapter = {
         const description = Array.isArray(doc.description) ? cleanText(doc.description[0]) : cleanText(doc.description);
         text = archiveEvidenceText(title, description);
       }
-      if (text.length > 80) {
-        const evidenceScore = scoreWikipediaEvidence(`${title} ${text}`, claim) + (passages.length > 0 ? 30 : 0);
-        hits.push({ hit: { url, title, text }, score: evidenceScore, index: docIndex });
-      }
-    }
+      if (text.length <= 80) return null;
+      const evidenceScore = scoreWikipediaEvidence(`${title} ${text}`, claim) + (passages.length > 0 ? 30 : 0);
+      return { hit: { url, title, text }, score: evidenceScore, index: docIndex };
+    });
+    const hits = hitRows.filter((row): row is { hit: RetrievalHit; score: number; index: number } => row !== null);
     hits.sort((a, b) => b.score - a.score || a.index - b.index);
     return hits.slice(0, 2).map((row) => row.hit);
   },
@@ -677,22 +698,20 @@ export const openAlexAdapter: RetrievalAdapter = {
     if (!result.ok) return [];
     const body = parseJson(result.text);
     const works = asArray(body && typeof body === "object" ? (body as { results?: unknown }).results : []);
-    const hits: RetrievalHit[] = [];
-    for (const row of works) {
-      if (hits.length >= 2) break;
-      if (!row || typeof row !== "object") continue;
+    const rows = await mapWithConcurrency(works, 2, async (row) => {
+      if (!row || typeof row !== "object") return null;
       const work = row as Record<string, unknown>;
       const workId = typeof work.id === "string" ? work.id.split("/").pop() ?? "" : "";
-      if (!workId) continue;
+      if (!workId) return null;
       const apiUrl = `https://api.openalex.org/works/${encodeURIComponent(workId)}`;
       const detail = await safeFetch(apiUrl);
       const detailBody = detail.ok ? parseJson(detail.text) : null;
       const detailWork = detailBody && typeof detailBody === "object" ? (detailBody as Record<string, unknown>) : work;
       const text = openAlexWorkText(detailWork);
       const title = cleanText(detailWork.title ?? detailWork.display_name) || "OpenAlex work";
-      if (text.length > 40) hits.push({ url: apiUrl, title, text });
-    }
-    return hits;
+      return text.length > 40 ? { url: apiUrl, title, text } : null;
+    });
+    return rows.filter((row): row is RetrievalHit => row !== null).slice(0, 2);
   },
 };
 

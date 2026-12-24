@@ -20,6 +20,7 @@ export type SafeFetchResult = {
 };
 
 const hostLastFetch = new Map<string, number>();
+const hostPacerTails = new Map<string, Promise<void>>();
 
 function defaultLookup(hostname: string): Promise<LookupAddress[]> {
   return lookup(hostname, { all: true }) as Promise<LookupAddress[]>;
@@ -144,15 +145,24 @@ function retryAfterMs(value: string | null): number | null {
 }
 
 async function paceHost(hostname: string): Promise<void> {
+  const previous = hostPacerTails.get(hostname) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  hostPacerTails.set(hostname, previous.then(() => current));
+  await previous;
   const now = Date.now();
   const last = hostLastFetch.get(hostname) ?? 0;
   const wait = Math.max(0, 1000 - (now - last));
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   hostLastFetch.set(hostname, Date.now());
+  release();
 }
 
 export function resetSafeFetchRateLimits(): void {
   hostLastFetch.clear();
+  hostPacerTails.clear();
 }
 
 async function readLimitedText(response: Response): Promise<string> {

@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { safeFetch } from "./safeFetch";
+import { resetSafeFetchRateLimits, safeFetch } from "./safeFetch";
+
+describe("safeFetch host pacing", () => {
+  it("stagger simultaneous requests to the same host instead of bursting them", async () => {
+    resetSafeFetchRateLimits();
+    const originalFetch = globalThis.fetch;
+    const starts: number[] = [];
+    globalThis.fetch = async () => {
+      starts.push(Date.now());
+      return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
+    };
+    try {
+      const started = Date.now();
+      await Promise.all([
+        safeFetch("https://paced-test.example/one", { lookupFn: async () => [{ address: "93.184.216.34", family: 4 }] }),
+        safeFetch("https://paced-test.example/two", { lookupFn: async () => [{ address: "93.184.216.34", family: 4 }] }),
+      ]);
+      expect(starts).toHaveLength(2);
+      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(900);
+      expect(Date.now() - started).toBeGreaterThanOrEqual(900);
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetSafeFetchRateLimits();
+    }
+  });
+});
 
 describe("safeFetch body timeout", () => {
   it("does not hang forever when a response body stalls after headers", async () => {

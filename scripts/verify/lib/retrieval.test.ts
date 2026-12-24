@@ -14,6 +14,7 @@ import {
   rankArchiveSearchDocs,
   selectArchiveInsideSnippets,
   bestWindow,
+  mapWithConcurrency,
 } from "./retrieval";
 import type { VerifyClaim } from "../../../src/core/verifyTypes";
 
@@ -125,6 +126,22 @@ describe("retrieveEvidence adapter scheduling", () => {
     expect(bundle.adapters.map((row) => row.adapter)).toEqual(["one", "two"]);
     expect(bundle.sources).toHaveLength(2);
     expect(elapsed).toBeLessThan(130);
+  });
+});
+
+describe("mapWithConcurrency", () => {
+  it("bounds concurrency while preserving input order", async () => {
+    let active = 0;
+    let maxActive = 0;
+    const rows = await mapWithConcurrency([1, 2, 3, 4, 5], 2, async (value) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active -= 1;
+      return value * 10;
+    });
+    expect(rows).toEqual([10, 20, 30, 40, 50]);
+    expect(maxActive).toBe(2);
   });
 });
 
