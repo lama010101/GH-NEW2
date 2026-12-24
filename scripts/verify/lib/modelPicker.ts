@@ -151,6 +151,7 @@ type PickVerifyModelsInput = {
   preflightAttempts?: number;
   preflightRetryDelayMs?: number;
   preflightConcurrency?: number;
+  excludedFamilies?: readonly string[];
 };
 
 const READER_PREFLIGHT_INSTRUCTIONS =
@@ -300,6 +301,7 @@ export async function pickVerifyModels(input: PickVerifyModelsInput): Promise<Pi
   const evidence: ModelPreflightEvidence[] = [];
   const records: ModelProbeRecord[] = [];
   const probedFamilies = new Set<string>();
+  const excludedFamilies = new Set((input.excludedFamilies ?? []).map((family) => family.replace(/^~+/u, "")));
   const maxPreflights = Math.max(1, input.maxPreflights ?? 12);
   const concurrency = Math.max(1, Math.min(6, input.preflightConcurrency ?? 2));
   let preflights = 0;
@@ -313,7 +315,7 @@ export async function pickVerifyModels(input: PickVerifyModelsInput): Promise<Pi
       const model = catalog[index];
       index += 1;
       const family = providerPrefix(model.id);
-      if (probedFamilies.has(family) || chunkFamilies.has(family)) continue;
+      if (probedFamilies.has(family) || chunkFamilies.has(family) || excludedFamilies.has(family)) continue;
       chunk.push(model);
       chunkFamilies.add(family);
     }

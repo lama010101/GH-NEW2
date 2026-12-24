@@ -331,8 +331,11 @@ function tieBreakPrompt(
   ];
 }
 
-export async function selectLiveVerifyModels(apiKey: string): Promise<VerifyModels> {
-  const picked = await pickVerifyModels({ apiKey });
+export async function selectLiveVerifyModels(
+  apiKey: string,
+  options: { excludedFamilies?: readonly string[] } = {},
+): Promise<VerifyModels> {
+  const picked = await pickVerifyModels({ apiKey, excludedFamilies: options.excludedFamilies ?? [] });
   if (!picked) throw new Error("fewer_than_2_free_model_families");
   return picked;
 }

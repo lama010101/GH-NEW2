@@ -174,6 +174,28 @@ describe("pickVerifyModels role-aware selection", () => {
     expect(maxActiveCalls).toBeGreaterThanOrEqual(3);
   });
 
+
+  it("skips excluded families when selecting fallback models", async () => {
+    resetOpenRouterRateLimiter();
+    const rows = [
+      model({ id: "alpha/capable:free", supported_parameters: ["response_format", "structured_outputs"], context_length: 1_000_000 }),
+      model({ id: "beta/capable:free", supported_parameters: ["response_format", "structured_outputs"], context_length: 900_000 }),
+      model({ id: "gamma/capable:free", supported_parameters: ["response_format", "structured_outputs"], context_length: 800_000 }),
+    ];
+    const chatted: string[] = [];
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      const textUrl = String(url);
+      if (textUrl.includes("/models")) return new Response(JSON.stringify({ data: rows }), { status: 200, headers: { "content-type": "application/json" } });
+      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+      chatted.push(String(body.model));
+      return new Response(JSON.stringify({ choices: [{ message: { content: validReader } }] }), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    const picked = await pickVerifyModels({ apiKey: "test", fetchImpl, maxPreflights: 3, preflightAttempts: 1, preflightConcurrency: 2, excludedFamilies: ["alpha"] } as never);
+    expect(picked?.a.id).toBe("beta/capable:free");
+    expect(picked?.b.id).toBe("gamma/capable:free");
+    expect(chatted).not.toContain("alpha/capable:free");
+  });
+
   it("retries a transient 429 preflight instead of discarding an otherwise capable family", async () => {
     resetOpenRouterRateLimiter();
     const first = model({ id: "alpha/capable:free", supported_parameters: ["response_format", "structured_outputs"], context_length: 100_000 });
