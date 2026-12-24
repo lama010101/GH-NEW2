@@ -1,5 +1,6 @@
 import type { VerifyClaim } from "../../../src/core/verifyTypes";
 import type { VerifyEvidenceSource } from "../../../src/core/quoteProof";
+import { proofPlaceTokens } from "../../../src/core/quoteProof";
 import { safeFetch } from "./safeFetch";
 
 export type RetrievalHit = {
@@ -462,6 +463,47 @@ export function bestWindow(text: string, claim: VerifyClaim, maxChars = 3500): s
   return compact.slice(bestStart, bestStart + maxChars).trim();
 }
 
+
+export function composeEvidenceWindows(text: string, claim: VerifyClaim, maxChars = 3500): string {
+  const compact = text.replace(/\s+/gu, " ").trim();
+  if (compact.length <= maxChars) return bestWindow(compact, claim, maxChars);
+  const placeKeys = proofPlaceTokens(claim.place ?? null).filter((token) => token.length >= 5);
+  if (placeKeys.length === 0) return bestWindow(compact, claim, maxChars);
+  const primaryWidth = Math.floor(maxChars * 0.7);
+  const primary = bestWindow(compact, claim, primaryWidth);
+  const normalizedPrimary = normalizeSearchText(primary);
+  if (placeKeys.some((token) => normalizedPrimary.includes(token))) return bestWindow(compact, claim, maxChars);
+  const reserve = maxChars - primary.length - 4;
+  if (reserve < 300) return primary;
+  const step = Math.max(150, Math.floor(reserve / 3));
+  let bestStart = -1;
+  let bestScore = 0;
+  for (let start = 0; start + reserve <= compact.length; start += step) {
+    const normalized = normalizeSearchText(compact.slice(start, start + reserve));
+    let score = 0;
+    for (const token of placeKeys) {
+      if (normalized.includes(token)) score += token.length >= 8 ? 3 : 2;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestStart = start;
+    }
+  }
+  const tailStart = Math.max(0, compact.length - reserve);
+  const tailNormalized = normalizeSearchText(compact.slice(tailStart, tailStart + reserve));
+  let tailScore = 0;
+  for (const token of placeKeys) {
+    if (tailNormalized.includes(token)) tailScore += token.length >= 8 ? 3 : 2;
+  }
+  if (tailScore > bestScore) {
+    bestScore = tailScore;
+    bestStart = tailStart;
+  }
+  if (bestStart < 0) return bestWindow(compact, claim, maxChars);
+  const placeWindow = compact.slice(bestStart, bestStart + reserve).trim();
+  return `${primary} … ${placeWindow}`.slice(0, maxChars + 100).trim();
+}
+
 function wikidataTimeYear(value: unknown): number | null {
   if (!value || typeof value !== "object") return null;
   const time = (value as { time?: unknown }).time;
@@ -903,7 +945,7 @@ export async function retrieveEvidence(claim: VerifyClaim, adapters: readonly Re
       url: hit.url,
       domain,
       family: familyForUrl(hit.url),
-      text: bestWindow(hit.text, claim, 3500),
+      text: composeEvidenceWindows(hit.text, claim, 3500),
       lang: "en",
     });
   }

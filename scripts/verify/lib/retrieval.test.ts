@@ -17,6 +17,7 @@ import {
   rankArchiveSearchDocs,
   selectArchiveInsideSnippets,
   bestWindow,
+  composeEvidenceWindows,
   mapWithConcurrency,
   openAlexSearchQueries,
   archiveAdvancedSearchUrl,
@@ -354,5 +355,47 @@ describe("archiveEvidenceText", () => {
     expect(text).toContain("Behind the scenes in Washington");
     expect(text).toContain("Matched passages:");
     expect(text).not.toContain("Archive metadata date");
+  });
+});
+
+describe("composeEvidenceWindows", () => {
+  const thaiClaim: VerifyClaim = {
+    ref: "test:thai",
+    title: "1957 Thai General Election and Military Coup",
+    year: 1957,
+    place: "Bangkok, Thailand, Thailand",
+    lat: null,
+    lon: null,
+    description: "In 1957, Thailand held a general election followed by a military coup led by Field Marshal Sarit Thanarat in Bangkok.",
+  };
+
+  it("appends a place-bearing excerpt when the primary event window lacks place tokens", () => {
+    const pad = (length: number) => "neutral filler ".repeat(Math.ceil(length / 15)).slice(0, length);
+    const eventZone = "He was ousted in 1957 by Field Marshal Sarit Thanarat, who seized power in a military coup after the disputed elections of 26 February 1957.";
+    const placeZone = "The coup group gathered in Bangkok, the capital of Thailand, where Sarit consolidated control over the government.";
+    const text = pad(3000) + eventZone + pad(6000) + placeZone + pad(3000);
+    const composed = composeEvidenceWindows(text, thaiClaim, 3500);
+    expect(composed).toContain("Sarit Thanarat");
+    expect(composed).toContain("Bangkok");
+    expect(composed.length).toBeLessThanOrEqual(3600);
+  });
+
+  it("does not fabricate place content when the article never mentions the place", () => {
+    const pad = (length: number) => "neutral filler ".repeat(Math.ceil(length / 15)).slice(0, length);
+    const eventZone = "He was ousted in 1957 by Field Marshal Sarit Thanarat, who seized power in a military coup after the disputed elections of 26 February 1957.";
+    const text = pad(3000) + eventZone + pad(9000);
+    const composed = composeEvidenceWindows(text, thaiClaim, 3500);
+    expect(composed).not.toContain("Bangkok");
+    expect(composed).toContain("Sarit Thanarat");
+  });
+
+  it("keeps full-width event evidence when the primary window already carries place tokens", () => {
+    const pad = (length: number) => "neutral filler ".repeat(Math.ceil(length / 15)).slice(0, length);
+    const eventZone = "In Bangkok he was ousted in 1957 by Field Marshal Sarit Thanarat, who seized power in a military coup after the disputed elections of 26 February 1957.";
+    const text = pad(3000) + eventZone + pad(9000);
+    const composed = composeEvidenceWindows(text, thaiClaim, 3500);
+    expect(composed).toContain("Bangkok");
+    expect(composed).toContain("Sarit Thanarat");
+    expect(composed.length).toBeGreaterThan(2000);
   });
 });
