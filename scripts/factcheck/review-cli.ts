@@ -3,7 +3,7 @@
 // in-process via dotenv (.env.local in cwd, fallback D:/GH-NEW2/.env.local),
 // prints ONLY JSON on stdout — diagnostics go to stderr, secrets never print.
 //
-//   npx tsx scripts/factcheck/review-cli.ts claim  --worker <ID> [--n 10] [--lease-min 30]
+//   npx tsx scripts/factcheck/review-cli.ts claim  --worker <ID> [--n 10] [--lease-min 30] [--fresh]
 //   npx tsx scripts/factcheck/review-cli.ts record --worker <ID> --file <result.json>
 //   npx tsx scripts/factcheck/review-cli.ts status
 //   npx tsx scripts/factcheck/review-cli.ts release --worker <ID>
@@ -121,8 +121,24 @@ function validateRecord(raw: unknown, idx: number): { ok: true; rec: RecordIn } 
   return { ok: true, rec: { ...r, sources } as RecordIn & { sources: SourceIn[] } };
 }
 
-async function cmdClaim(worker: string, n: number, leaseMin: number): Promise<void> {
-  const res = await pool.query<{ event_id: string }>(
+async function cmdClaim(worker: string, n: number, leaseMin: number, fresh = false): Promise<void> {
+  const res = fresh
+    ? await pool.query<{ event_id: string }>(
+        `with picked as (
+    select q.event_id from public.event_review_queue q
+    join public.events e on e.id = q.event_id
+    where q.done_at is null and (q.lease_until is null or q.lease_until < now())
+      and e.status = 'validated' and e.retired_at is null
+      and not exists (select 1 from public.event_fact_checks f where f.event_id = q.event_id)
+    order by e.event_year desc, q.event_id
+    limit $2 for update of q skip locked)
+  update public.event_review_queue q
+     set claimed_by = $1, claimed_at = now(), lease_until = now() + make_interval(mins => $3)
+    from picked where q.event_id = picked.event_id
+  returning q.event_id`,
+        [worker, n, leaseMin]
+      )
+    : await pool.query<{ event_id: string }>(
     "select event_id from public.claim_review_events($1,$2,$3)",
     [worker, n, leaseMin]
   );
@@ -320,7 +336,7 @@ async function main(): Promise<void> {
     if (cmd === "claim") {
       const worker = flags.get("worker");
       if (!worker) throw new Error("claim requires --worker");
-      await cmdClaim(worker, Number(flags.get("n") ?? 10), Number(flags.get("lease-min") ?? 30));
+      await cmdClaim(worker, Number(flags.get("n") ?? 10), Number(flags.get("lease-min") ?? 30), flags.get("fresh") === "true");
     } else if (cmd === "record") {
       const worker = flags.get("worker");
       const file = flags.get("file");
