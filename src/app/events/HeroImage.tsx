@@ -35,6 +35,7 @@ export function HeroImage({ src, alt }: { src: string; alt: string }) {
         <Image
           src={src}
           alt={alt}
+          unoptimized
           fill
           priority
           sizes="(max-width: 960px) 100vw, 960px"
@@ -61,7 +62,7 @@ export function HeroImage({ src, alt }: { src: string; alt: string }) {
                 ✕
               </button>
               <div className={styles.lightboxImgWrap} onClick={(e) => e.stopPropagation()}>
-                <Image src={src} alt={alt} fill sizes="100vw" className={styles.lightboxImg} />
+                <Image src={src} alt={alt} unoptimized fill sizes="100vw" className={styles.lightboxImg} />
               </div>
             </div>,
             document.body
