@@ -8,7 +8,7 @@ import {
 } from "./aiFleetHalt";
 
 // AIP-BUILD-FLEETHALT-1102-043 — unit proof for the fleet-halt rule.
-// Only auth (HTTP 401) failures from >=2 distinct models inside the window halt.
+// Auth (HTTP 401) failures keep the 3-failures/2-models threshold; one key_limit halts.
 
 const NOW = 1_800_000_000_000;
 const T = (msAgo: number) => NOW - msAgo;
@@ -164,6 +164,23 @@ describe("shouldHaltFleet", () => {
     expect(d.halt).toBe(false);
     expect(d.authFailures).toBe(0);
     expect(d.distinctModels).toBe(0);
+  });
+
+  it("halts on one key_limit failure inside the window", () => {
+    const d = shouldHaltFleet([ev("a/model", 1000, "key_limit")], NOW);
+    expect(d.halt).toBe(true);
+    expect(d.keyLimitFailures).toBe(1);
+    expect(d.authFailures).toBe(0);
+    expect(d.distinctModels).toBe(0);
+  });
+
+  it("key_limit outside the window does not halt", () => {
+    const d = shouldHaltFleet(
+      [ev("a/model", FLEET_HALT_WINDOW_MS + 1, "key_limit")],
+      NOW
+    );
+    expect(d.halt).toBe(false);
+    expect(d.keyLimitFailures).toBe(0);
   });
 
   it("constants are the task-specified values", () => {

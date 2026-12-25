@@ -221,11 +221,8 @@ describe("EventFeedbackForm", () => {
     }
   });
 
-  it("accepts year zero as a signed year", async () => {
-    const fetchMock = mockFetchResponse(201, {
-      ok: true,
-      items: [{ field: "year", status: "accepted" }],
-    });
+  it("rejects year zero before fetch", async () => {
+    const fetchMock = mockFetchResponse(201, { ok: true, items: [] });
     renderOpenForm();
     fireEvent.change(screen.getByLabelText("learn_feedback_year"), {
       target: { value: "0" },
@@ -233,12 +230,9 @@ describe("EventFeedbackForm", () => {
     fireEvent.click(screen.getByText("learn_feedback_submit"));
 
     await waitFor(() =>
-      expect(screen.getByText("learn_feedback_success")).toBeTruthy()
+      expect(screen.getByRole("alert").textContent).toBe("learn_feedback_err_invalid")
     );
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(JSON.parse(init.body as string).items).toEqual([
-      { field: "year", proposedValue: "0" },
-    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("requires a preset or comment when touched image feedback is submitted empty", async () => {

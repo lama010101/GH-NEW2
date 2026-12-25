@@ -203,7 +203,7 @@ export default async function AiFleetPage({
     alerts.some((a) => a.kind === "auth_fleet") ||
     runs.some(
       (r) =>
-        r.halt_reason === "auth_fleet" &&
+        (r.halt_reason === "auth_fleet" || r.halt_reason === "key_limit") &&
         Date.parse(r.started_at) > nowMs - 24 * HOUR_MS
     );
 

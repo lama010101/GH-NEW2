@@ -228,13 +228,13 @@ describe("POST /api/event-feedback validation and auth", () => {
     expect(mockFns.dbQuery).not.toHaveBeenCalled();
   });
 
-  it("accepts year zero as a signed integer year", async () => {
+  it("rejects year zero with invalid_year", async () => {
     const POST = await loadRoute();
     const response = await POST(
       createMockRequest(validBody({ items: [{ field: "year", proposedValue: "0" }] }))
     );
-    expect(response.status).toBe(201);
-    expect(feedbackInsertParams()?.[5]).toBe("0");
+    expect(response.status).toBe(400);
+    expect(mockFns.dbQuery).not.toHaveBeenCalled();
   });
 
   it("rejects image feedback with neither a preset nor a comment", async () => {

@@ -91,6 +91,24 @@ describe("classifyFailure (single source, mirrors SQL view precedence)", () => {
       expected: "other",
     },
     {
+      name: "403 Key limit exceeded => key_limit",
+      error:
+        'OpenRouter turn 1 failed: OpenRouter request failed: 403 Forbidden {"error":{"message":"Key limit exceeded (total limit)","metadata":{"limit_source":"openrouter_key_limit"}}}',
+      expected: "key_limit",
+    },
+    {
+      name: "openrouter_key_limit metadata => key_limit",
+      error:
+        'OpenRouter request failed: 403 Forbidden {"error":{"metadata":{"limit_source":"openrouter_key_limit"}}}',
+      expected: "key_limit",
+    },
+    {
+      name: "key_limit is checked before status-code rules",
+      error:
+        'OpenRouter request failed: 401 Unauthorized {"error":{"metadata":{"limit_source":"openrouter_key_limit"}}}',
+      expected: "key_limit",
+    },
+    {
       name: "500 => other",
       error:
         "OpenRouter request failed: 500 Internal Server Error",

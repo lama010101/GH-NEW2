@@ -357,7 +357,7 @@ describe("buildRecommendations", () => {
             id: "alert-1",
             kind: "auth_fleet",
             severity: "critical",
-            message: "OpenRouter key rejected (HTTP 401) by 3 models; Daily run halted",
+            message: "OpenRouter key spending limit is used up; Daily run halted",
             occurrences: 2,
           },
         ],
@@ -365,7 +365,9 @@ describe("buildRecommendations", () => {
     );
     const it0 = items.find((i) => i.alertId === "alert-1");
     expect(it0?.severity).toBe("critical");
-    expect(it0?.title).toContain("Key rejected");
+    expect(it0?.title).toContain("OpenRouter key problem");
+    expect(it0?.text).toContain("rejected");
+    expect(it0?.text).toContain("spending limit is used up");
     // live-data items have no alertId
     expect(
       items.filter((i) => i.alertId === undefined).every((i) => !i.title.includes("Key rejected") || i.severity === "critical")
@@ -412,6 +414,10 @@ describe("classifyProblem", () => {
     expect(classifyProblem("HARD_KILL: worker exceeded 150000ms")).toBe("timeout");
     expect(classifyProblem("Failed to parse AI guess")).toBe("other");
     expect(classifyProblem(null)).toBe("other");
+    expect(classifyProblem("worker pid 4299 failed")).toBe("other");
+    expect(classifyProblem("token ab401cd")).toBe("other");
+    expect(classifyProblem("id14043")).toBe("other");
+    expect(classifyProblem("hex ff403aa")).toBe("other");
   });
 });
 
@@ -433,6 +439,11 @@ describe("describeRun", () => {
     expect(
       describeRun({ ...base, status: "halted", halt_reason: "auth_fleet" })
     ).toContain("key was rejected (401)");
+  });
+  it("halted key_limit", () => {
+    expect(
+      describeRun({ ...base, status: "halted", halt_reason: "key_limit" })
+    ).toContain("spending limit is used up");
   });
   it("halted budget", () => {
     expect(

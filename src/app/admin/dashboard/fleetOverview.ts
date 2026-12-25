@@ -7,6 +7,8 @@
 // classes, run sentences, audit verdicts and table-sort comparisons.
 // Unit-tested in fleetOverview.test.ts.
 
+import { hasStandaloneStatusCode } from "@/core/aiFailureCauses";
+
 // ---------------------------------------------------------------------------
 // Model status — classifyModelStatus
 // ---------------------------------------------------------------------------
@@ -199,7 +201,7 @@ export function classifyModelStatus(
     return {
       status: "stopped",
       whyText:
-        "The fleet is halted — the OpenRouter key was rejected (401). Check the key and account credit.",
+        "The fleet is halted — the OpenRouter key was rejected (401) or its spending limit is used up. Check the key, account credit, and spending limit.",
     };
   }
   const fleetCap = input.fleetCapUsd;
@@ -313,9 +315,9 @@ const ALERT_KIND_TEXT: Record<
   { title: string; text: string; todo: string | null }
 > = {
   auth_fleet: {
-    title: "Key rejected — fleet halted",
-    text: "The OpenRouter API key was rejected (HTTP 401) by several models, so the fleet stopped to protect it.",
-    todo: "Check the OpenRouter API key and account credit.",
+    title: "OpenRouter key problem — fleet halted",
+    text: "The OpenRouter API key was rejected (HTTP 401) or its spending limit is used up, so the fleet stopped to protect it.",
+    todo: "Check the OpenRouter API key, account credit, and spending limit. Never paste the key anywhere.",
   },
   budget: {
     title: "Daily spending limit reached",
@@ -374,8 +376,8 @@ export function buildRecommendations(
     items.push({
       severity: "critical",
       title: "The fleet is halted",
-      text: "The OpenRouter key was rejected (HTTP 401) by multiple models. Nothing will play until it is fixed.",
-      todo: "Check the OpenRouter API key and account credit. Never paste the key anywhere.",
+      text: "The OpenRouter key was rejected (HTTP 401) or its spending limit is used up. Nothing will play until it is fixed.",
+      todo: "Check the OpenRouter API key, account credit, and spending limit. Never paste the key anywhere.",
     });
   }
 
@@ -566,15 +568,15 @@ export function classifyProblem(error: string | null | undefined): ProblemClass 
   const text = error;
   if (
     text.includes("RATE_LIMIT_DEFERRED") ||
-    text.includes("429") ||
+    hasStandaloneStatusCode(text, "429") ||
     /rate.?limit|too many requests/i.test(text)
   ) {
     return "rate_limit";
   }
-  if (text.includes("404") || /no endpoints found/i.test(text)) {
+  if (hasStandaloneStatusCode(text, "404") || /no endpoints found/i.test(text)) {
     return "not_found";
   }
-  if (text.includes("401") || text.includes("403") || /unauthorized|forbidden/i.test(text)) {
+  if (hasStandaloneStatusCode(text, "401") || hasStandaloneStatusCode(text, "403") || /unauthorized|forbidden/i.test(text)) {
     return "unauthorized";
   }
   if (
@@ -616,6 +618,9 @@ export function describeRun(run: RunSummaryInput): string {
     case "halted":
       if (run.halt_reason === "auth_fleet") {
         return "Stopped early. The OpenRouter key was rejected (401) — the fleet halted.";
+      }
+      if (run.halt_reason === "key_limit") {
+        return "Stopped early. The OpenRouter key's spending limit is used up — the fleet halted.";
       }
       if (run.halt_reason === "budget") {
         return "Stopped early. The daily spending limit was reached.";

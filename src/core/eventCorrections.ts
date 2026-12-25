@@ -59,10 +59,10 @@ export function normalizeTitle(value: string): string {
 }
 
 export function parseCorrectionYear(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value) && Number.isInteger(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value) && Number.isInteger(value) && value !== 0) return value;
   if (typeof value === "string" && /^[+-]?\d+$/.test(value.trim())) {
     const n = Number(value.trim());
-    if (Number.isSafeInteger(n)) return n;
+    if (Number.isSafeInteger(n) && n !== 0) return n;
   }
   return null;
 }
