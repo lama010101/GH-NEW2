@@ -8,12 +8,16 @@ import { dailySeed, selectDailyEventIds } from "@/core/dailySeed";
 import { getDailyChallengeDate } from "@/core/dailyDate";
 import { VALID_CONTINENTS } from "./events";
 import { imageUrlEligibleSql } from "@/core/mediaHost";
+import { fetchProvenTrueEventIds } from "./provenTrueEvents";
 
 export interface DailyChallengeRow {
   date: string;
   seed: string;
   event_ids: string[];
 }
+
+export const DAILY_CLEARED_POOL_MIN_SIZE = 100;
+export const DAILY_CLEARED_RECENT_ROWS = 14;
 
 /**
  * getOrCreateDailyChallenge — §4.3 lazy generation.
@@ -35,7 +39,8 @@ export async function getOrCreateDailyChallenge(dateIso: string): Promise<DailyC
   // Step 3a-b: compute seed + select events
   const seed = dailySeed(dateIso);
   const allEligibleIds = await fetchAllEligibleEventIds();
-  const eventIds = selectDailyEventIds(seed, allEligibleIds);
+  const dailyPool = await fetchClearedDailyPool(allEligibleIds);
+  const eventIds = selectDailyEventIds(seed, dailyPool);
 
   // Step 3c: INSERT ON CONFLICT DO NOTHING
   await dbPool.query(
@@ -200,4 +205,38 @@ async function fetchAllEligibleEventIds(): Promise<string[]> {
     [[...VALID_CONTINENTS]]
   );
   return result.rows.map(r => r.id);
+}
+
+async function fetchClearedDailyPool(allEligibleIds: string[]): Promise<string[]> {
+  let provenTrueIds: string[];
+  try {
+    provenTrueIds = await fetchProvenTrueEventIds(dbPool);
+  } catch {
+    console.log("[DAILY] cleared-pool fallback: proven-true lookup failed");
+    return allEligibleIds;
+  }
+
+  const provenTrueSet = new Set(provenTrueIds);
+  const clearedEligibleIds = allEligibleIds.filter((id) => provenTrueSet.has(id));
+  if (clearedEligibleIds.length < DAILY_CLEARED_POOL_MIN_SIZE) {
+    console.log(`[DAILY] cleared-pool fallback: only ${clearedEligibleIds.length} cleared eligible events`);
+    return allEligibleIds;
+  }
+
+  let recentEventIds: Set<string>;
+  try {
+    const recent = await dbPool.query<{ event_ids: string[] | null }>(
+      `SELECT event_ids
+       FROM daily_challenges
+       ORDER BY date DESC
+       LIMIT $1`,
+      [DAILY_CLEARED_RECENT_ROWS]
+    );
+    recentEventIds = new Set(recent.rows.flatMap((row) => row.event_ids ?? []));
+  } catch {
+    console.log("[DAILY] cleared-pool fallback: recent daily lookup failed");
+    return allEligibleIds;
+  }
+
+  return clearedEligibleIds.filter((id) => !recentEventIds.has(id));
 }
