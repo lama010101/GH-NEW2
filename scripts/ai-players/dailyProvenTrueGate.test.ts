@@ -275,4 +275,37 @@ describe("daily proven-true gate (OPS-GATE-AIFLEET-DAILYTRUE-1124-885)", () => {
     expect(logs()).toContain("proven-true pool events: 4");
     expect(exitSpy).not.toHaveBeenCalled();
   }, 20000);
+
+  it("(v) key_limit failure halts the run without retry and raises an auth_fleet alert", async () => {
+    const keyLimitError =
+      'OpenRouter request failed: 403 Forbidden {"error":{"message":"Key limit exceeded (total limit)","metadata":{"limit_source":"openrouter_key_limit"}}}';
+    await runDaily(
+      [{ code: 1, stderr: keyLimitError }, { code: 0 }],
+      { challengeIds: ["evt-A"], provenRows: [{ event_id: "evt-A" }] }
+    );
+
+    expect(mocks.spawnCalls).toHaveLength(1);
+    expect(logs()).not.toContain("[RETRY]");
+    expect(logs()).toContain("Fleet halted: key_limit");
+
+    const finalizeIdx = mocks.queries.findIndex((q) =>
+      q.includes("UPDATE ai_fleet_runs")
+    );
+    expect(finalizeIdx).toBeGreaterThanOrEqual(0);
+    const finalizeParams = mocks.queryParams[finalizeIdx];
+    expect(finalizeParams?.[1]).toBe("halted");
+    expect(finalizeParams?.[2]).toBe("key_limit");
+    expect(finalizeParams?.[10]).toBe(1);
+
+    const alertIdx = mocks.queries.findIndex((q) =>
+      q.includes("INSERT INTO ai_fleet_alerts")
+    );
+    expect(alertIdx).toBeGreaterThanOrEqual(0);
+    expect(mocks.queries[alertIdx]).toContain("'auth_fleet'");
+    expect(mocks.queries[alertIdx]).toContain("'critical'");
+    expect(String(mocks.queryParams[alertIdx]?.[0])).toContain(
+      "spending limit is used up"
+    );
+    expect(exitSpy).toHaveBeenCalledWith(1);
+  }, 20000);
 });

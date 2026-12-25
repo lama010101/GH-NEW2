@@ -218,17 +218,21 @@ export async function finalizeFleetRun(
 }
 
 // Upsert: if an UNRESOLVED 'auth_fleet' alert exists with created_at within
-// 24h, bump occurrences + last_seen_at; otherwise insert a new critical row.
+// 24h, bump occurrences + last_seen_at (and refresh the message when the caller
+// overrides it); otherwise insert a new critical row.
 export async function upsertAuthFleetAlert(
   pool: Pick<Pool, "query">,
   runId: string | null,
-  distinctModels: number
+  distinctModels: number,
+  messageOverride?: string
 ): Promise<void> {
   try {
-    const message = `OpenRouter key rejected (HTTP 401) by ${distinctModels} models; Daily run halted`;
+    const message =
+      messageOverride ??
+      `OpenRouter key rejected (HTTP 401) by ${distinctModels} models; Daily run halted`;
     const updated = await pool.query<{ id: string }>(
       `UPDATE ai_fleet_alerts
-       SET occurrences = occurrences + 1, last_seen_at = now()
+       SET occurrences = occurrences + 1, last_seen_at = now(), message = COALESCE($1, message)
        WHERE id = (
          SELECT id FROM ai_fleet_alerts
          WHERE kind = 'auth_fleet' AND resolved_at IS NULL
@@ -237,7 +241,7 @@ export async function upsertAuthFleetAlert(
          LIMIT 1
        )
        RETURNING id`,
-      []
+      [messageOverride ?? null]
     );
     if (updated.rows.length > 0) return;
     await pool.query(
@@ -452,7 +456,7 @@ export async function processOne(item: WorkItem, worker: typeof runWorker = runW
       return { ok: false, lastFailureTransient: false, lastError };
     }
 
-    const transient = await isTransientFailure(stderr, stdout);
+    const transient = cause === "key_limit" ? false : await isTransientFailure(stderr, stdout);
     const lastAttempt = attempt === MAX_RETRIES;
     if (!lastAttempt && transient) {
       const delay = RETRY_DELAYS_MS[attempt];
@@ -946,6 +950,7 @@ async function runPlayPhase(
 
   const fleetFailureEvents: FleetOutcomeEvent[] = [];
   let fleetHalted = false;
+  let fleetHaltReason: "auth_fleet" | "key_limit" | null = null;
   let fleetHaltDistinctModels = 0;
 
   function recordOutcome(modelId: string, lastError: string | null): void {
@@ -958,10 +963,13 @@ async function runPlayPhase(
     const verdict = shouldHaltFleet(fleetFailureEvents, Date.now());
     if (verdict.halt) {
       fleetHalted = true;
+      fleetHaltReason = verdict.keyLimitFailures > 0 ? "key_limit" : "auth_fleet";
       latchFleetHalt(); // AIP-FIX-FLEETHALT-MERGE-1102-051
       fleetHaltDistinctModels = verdict.distinctModels;
       console.error(
-        `[FLEET-HALT] ${verdict.authFailures} auth failures across ${verdict.distinctModels} models — halting fleet`
+        fleetHaltReason === "key_limit"
+          ? "[FLEET-HALT] OpenRouter key spending limit is used up — halting fleet"
+          : `[FLEET-HALT] ${verdict.authFailures} auth failures across ${verdict.distinctModels} models — halting fleet`
       );
       for (const child of activeChildren) {
         child.kill("SIGKILL");
@@ -1211,7 +1219,14 @@ async function runPlayPhase(
 
   // -- Alerts + finalize ----------------------------------------------------
   if (fleetHalted) {
-    await upsertAuthFleetAlert(pool, fleetRunId, fleetHaltDistinctModels);
+    await upsertAuthFleetAlert(
+      pool,
+      fleetRunId,
+      fleetHaltDistinctModels,
+      fleetHaltReason === "key_limit"
+        ? "OpenRouter key spending limit is used up; Daily run halted"
+        : undefined
+    );
   }
   if (budgetHalted) {
     await upsertBudgetFleetAlert(pool, fleetRunId, fleetCapUsd ?? 0, lastFleetSpendUsd);
@@ -1222,7 +1237,7 @@ async function runPlayPhase(
     pool,
     fleetRunId,
     fleetHalted || budgetHalted ? "halted" : failed > 0 ? "partial" : "ok",
-    fleetHalted ? "auth_fleet" : budgetHalted ? "budget" : null,
+    fleetHalted ? fleetHaltReason : budgetHalted ? "budget" : null,
     runCounts
   );
 
@@ -1240,7 +1255,7 @@ async function runPlayPhase(
   console.log(`Skipped (budget): ${budgetSkipped}`);
   console.log(`Skipped (rate budget): ${rateBudgetSkipped}`);
   if (fleetHalted) {
-    console.log(`Fleet halted: auth_fleet`);
+    console.log(`Fleet halted: ${fleetHaltReason ?? "auth_fleet"}`);
   }
   if (budgetHalted) {
     console.log(`Fleet halted: budget`);

@@ -204,6 +204,13 @@ describe("validateCorrectedDescription", () => {
   });
 });
 
+describe("diffCorrection year zero guard", () => {
+  it("rejects numeric and string year zero", () => {
+    expect(diffCorrection(STORED, { year: 0 }).proposed).toEqual({});
+    expect(diffCorrection(STORED, { year: "0" }).proposed).toEqual({});
+  });
+});
+
 describe("stale text detection", () => {
   const before: StoredEventFacts = {
     title: "The Wellington Ghost Scare",

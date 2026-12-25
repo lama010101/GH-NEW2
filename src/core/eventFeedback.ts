@@ -31,7 +31,7 @@ export const FEEDBACK_LOCATION_MAX = 200;
 export const FEEDBACK_DESCRIPTION_MAX = 1500;
 export const FEEDBACK_COMMENT_MAX = 1000;
 
-// CTO ruling 0e: plausibility gate only. Year 0 is valid; the reviewer decides truth.
+// CTO ruling 0e: plausibility gate only. Year 0 does not exist in the data convention.
 export const FEEDBACK_YEAR_MIN = -5000;
 export function feedbackYearMax(): number {
   return new Date().getUTCFullYear();
@@ -102,6 +102,7 @@ export function parseFeedbackYear(value: unknown): number | null {
     return null;
   }
   if (!Number.isSafeInteger(year)) return null;
+  if (year === 0) return null;
   if (year < FEEDBACK_YEAR_MIN || year > feedbackYearMax()) return null;
   return year;
 }

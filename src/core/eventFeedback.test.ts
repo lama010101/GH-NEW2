@@ -48,11 +48,17 @@ describe("eventFeedback shared contract", () => {
     expect(feedbackYearMax()).toBe(new Date().getUTCFullYear());
   });
 
-  it("parses signed integer years and accepts year zero", () => {
-    expect(parseFeedbackYear("0")).toBe(0);
-    expect(parseFeedbackYear(0)).toBe(0);
+  it("parses signed nonzero integer years", () => {
     expect(parseFeedbackYear("-44")).toBe(-44);
     expect(parseFeedbackYear(" 2026 ")).toBe(2026);
+  });
+
+  it("rejects year zero with invalid_year", () => {
+    expect(parseFeedbackYear("0")).toBeNull();
+    expect(parseFeedbackYear(0)).toBeNull();
+    expect(
+      validateFeedbackItem({ field: "year", proposedValue: "0" })
+    ).toEqual({ ok: false, reason: "invalid_year" });
   });
 
   it("rejects non-integer, non-numeric, and out-of-range years", () => {
