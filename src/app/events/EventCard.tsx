@@ -13,6 +13,7 @@ export function EventCard({ event }: { event: SeoEventSummary }) {
           <Image
             src={event.imageUrl}
             alt={event.title}
+            unoptimized
             fill
             sizes="(max-width: 640px) 100vw, 240px"
             className={styles.cardImage}
