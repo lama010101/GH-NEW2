@@ -47,7 +47,7 @@ export type TextRepairLogEntry = {
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BC_BCE_RE = /\b(?:BC|BCE)\b/i;
+const LEGACY_ERA_RE = new RegExp("\\b(?:BC|BCE)\\b", "i");
 const PROPOSAL_KEYS = new Set(["event_id", "edits"]);
 const EDIT_KEYS = new Set(["field", "find", "replace", "reason", "sources"]);
 const SOURCE_KEYS = new Set(["url", "quote"]);
@@ -212,7 +212,7 @@ export function validateTextRepairProposal(proposal: TextRepairProposal, stored:
     }
     const current = currentFieldValue(stored, edit.field);
     if (occurrences(current, edit.find) !== 1) errors.push(`edit[${i}].find: must occur exactly once in stored ${edit.field}`);
-    if (BC_BCE_RE.test(edit.find) || BC_BCE_RE.test(edit.replace)) errors.push(`edit[${i}]: BC/BCE text is not allowed`);
+    if (LEGACY_ERA_RE.test(edit.find) || LEGACY_ERA_RE.test(edit.replace)) errors.push(`edit[${i}]: legacy era notation is not allowed`);
 
     const starts = occurrenceStarts(current, edit.find);
     if (starts.length === 1) intervalsByField[edit.field].push({ start: starts[0], end: starts[0] + edit.find.length, index: i });

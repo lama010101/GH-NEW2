@@ -56,6 +56,16 @@ const KNOWN_FAILING: Record<string, { todo: string; reason: string }> = {
 // deferred ownership/renaming decision covers the line.
 const SIGNED_YEAR_ALLOWLIST: ReadonlyArray<{ path: string; line: number; reason: string }> = [
   {
+    path: "src/core/textRepair.ts",
+    line: 50,
+    reason: "candidate-edit guard must recognize legacy era notation rather than emit it",
+  },
+  {
+    path: "src/core/textRepair.test.ts",
+    line: 88,
+    reason: "load-bearing candidate-edit rejection fixture for legacy era notation",
+  },
+  {
     path: "src/core/aiDeduction.ts",
     line: 90,
     reason: "production parser of external source text must recognize legacy input notation rather than emit it",

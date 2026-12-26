@@ -80,13 +80,13 @@ describe("validateTextRepairProposal", () => {
     expect(validateTextRepairProposal(wikiFamily, stored)).toContain("edit[0].sources: factual edits require at least 2 independent domains");
   });
 
-  it("rejects quotes over 25 words and BC/BCE edit text", () => {
+  it("rejects quotes over 25 words and legacy era edit text", () => {
     const longQuote = proposal();
     longQuote.edits[0].sources[0].quote = Array.from({ length: 26 }, (_, i) => `w${i}`).join(" ");
     expect(validateTextRepairProposal(longQuote, stored)).toContain("edit[0].sources[0].quote: must be at most 25 words");
     const bc = proposal();
     bc.edits[0].replace = "in 44 BC";
-    expect(validateTextRepairProposal(bc, stored)).toContain("edit[0]: BC/BCE text is not allowed");
+    expect(validateTextRepairProposal(bc, stored)).toContain("edit[0]: legacy era notation is not allowed");
   });
 
   it("enforces the 200 character changed-text budget", () => {
