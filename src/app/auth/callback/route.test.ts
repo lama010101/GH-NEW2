@@ -140,6 +140,21 @@ describe("OAuth callback route guards — KC-007", () => {
       expect(redirectCalls[0].url).toContain("/home");
     });
 
+
+    it("redirects to /home when next uses a backslash host escape", async () => {
+      const GET = await loadCallbackRoute();
+      const req = createMockRequest("/auth/callback", {
+        code: "valid-code",
+        next: "/\\evil.example",
+      });
+      await GET(req);
+
+      expect(redirectCalls).toHaveLength(1);
+      const redirected = new URL(redirectCalls[0].url);
+      expect(redirected.origin).toBe("https://www.digthepast.org");
+      expect(redirected.pathname).toBe("/home");
+    });
+
     it("redirects to / when no next param is provided", async () => {
       const GET = await loadCallbackRoute();
       const req = createMockRequest("/auth/callback", {

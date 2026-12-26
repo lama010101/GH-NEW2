@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import { createAuthenticatedServerClient } from "@/core/supabaseServer";
+import { requireAdmin } from "@/core/adminAuth";
 import { getDbPool } from "@/server/db";
 import { fetchSpendTodayByPlayer, getFleetDailyCap } from "@/server/aiSpend";
 import {
@@ -149,13 +148,7 @@ export default async function AiFleetPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const authSupabase = createAuthenticatedServerClient();
-  const {
-    data: { session },
-  } = await authSupabase.auth.getSession();
-  if (!session) {
-    redirect("/login?next=/admin/dashboard");
-  }
+  await requireAdmin();
 
   const pool = getDbPool();
   const nowMs = Date.now();
