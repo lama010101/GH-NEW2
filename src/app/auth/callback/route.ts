@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/core/safeNext";
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const rawNext = requestUrl.searchParams.get("next") ?? "/";
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  const rawNext = requestUrl.searchParams.get("next");
+  const next = rawNext === null ? "/" : safeNextPath(rawNext);
 
   if (!code) {
     console.error("[auth/callback] No code parameter in callback URL");

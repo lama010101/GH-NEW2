@@ -2,12 +2,13 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthModal } from "@/components/AuthModal";
+import { safeNextPath } from "@/core/safeNext";
 
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawNext = searchParams.get("next") ?? "/home";
-  const next = rawNext === "/" ? "/home" : rawNext;
+  const safeNext = safeNextPath(searchParams.get("next"));
+  const next = safeNext === "/" ? "/home" : safeNext;
 
   const handleClose = () => {
     router.replace(next);

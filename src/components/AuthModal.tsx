@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from 'next-intl';
 import { supabaseBrowser } from "@/core/supabaseBrowser";
+import { safeNextPath } from "@/core/safeNext";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import HeroLogo from "@/app/prototype/landing/HeroLogo";
 import { defaultLocale } from "@/i18n/config";
@@ -48,7 +49,8 @@ export function AuthModal({ isOpen, onClose, required }: AuthModalProps) {
   const [signUpSent, setSignUpSent] = useState(false);
   const [cookiesBlocked, setCookiesBlocked] = useState(false);
   const signInSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
-  const isCompeteInvite = /^\/compete\/[0-9a-f-]{36}$/.test(searchParams.get("next") ?? "");
+  const safeNext = safeNextPath(searchParams.get("next"));
+  const isCompeteInvite = /^\/compete\/[0-9a-f-]{36}$/.test(safeNext);
 
   useEffect(() => {
     if (!isOpen) {
@@ -76,7 +78,7 @@ export function AuthModal({ isOpen, onClose, required }: AuthModalProps) {
     setLoading(true);
     setError(null);
 
-    const next = searchParams.get("next") || "/home";
+    const next = safeNext;
     try {
       const { error } = await supabaseBrowser.auth.signInWithOAuth({
         provider: "google",
@@ -131,7 +133,7 @@ export function AuthModal({ isOpen, onClose, required }: AuthModalProps) {
       if (event === "SIGNED_IN") {
         subscription.unsubscribe();
         signInSubscriptionRef.current = null;
-        const next = searchParams.get("next") || "/home";
+        const next = safeNext;
         router.replace(next);
       }
     });
@@ -142,7 +144,7 @@ export function AuthModal({ isOpen, onClose, required }: AuthModalProps) {
       if (mode === "signin") {
         result = await supabaseBrowser.auth.signInWithPassword({ email, password });
       } else {
-        const next = searchParams.get("next") || "/home";
+        const next = safeNext;
         result = await supabaseBrowser.auth.signUp({
           email,
           password,

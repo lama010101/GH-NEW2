@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyPartyKitSecret } from "@/server/partykitAuth";
 import { authCookieDomainForHost } from "@/core/authCookie";
+import { safeNextPath } from "@/core/safeNext";
+import { getVerifiedAuthIdentity } from "@/core/verifiedAuth";
 
 /**
  * Routes that do NOT require authentication.
@@ -225,8 +227,8 @@ export async function middleware(request: NextRequest) {
   // a user already has a valid session (e.g. after a callback redirect loop
   // or direct navigation to /login while signed in).
   if (pathname === "/login" && user) {
-    const rawNext = request.nextUrl.searchParams.get("next") ?? "/home";
-    const nextPath = rawNext.startsWith("/") && rawNext !== "/" ? rawNext : "/home";
+    const safeNext = safeNextPath(request.nextUrl.searchParams.get("next"));
+    const nextPath = safeNext !== "/" ? safeNext : "/home";
     return NextResponse.redirect(new URL(nextPath, request.url), 302);
   }
 
@@ -273,10 +275,18 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
+    const verifiedIdentity = await getVerifiedAuthIdentity(supabase.auth);
+    if (!verifiedIdentity) {
+      if (pathname.startsWith("/api/admin")) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
-      .eq("id", user.id)
+      .eq("id", verifiedIdentity.id)
       .maybeSingle();
 
     const isAdmin = !profileError && profile?.role === "admin";

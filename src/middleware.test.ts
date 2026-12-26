@@ -205,6 +205,50 @@ describe("middleware redirect logic — KC-007", () => {
       // start with "/", so it falls back to "/home".
       expect(redirectCalls[0].url).toContain("/home");
     });
+
+    it("redirects to /home when ?next uses a protocol-relative URL", async () => {
+      const middleware = await loadMiddleware();
+      const createServerClient = await getMockCreateServerClient();
+      createServerClient.mockReturnValue({
+        auth: {
+          getSession: vi.fn().mockResolvedValue({
+            data: { session: { user: { id: "user-1" } } },
+          }),
+        },
+      });
+
+      const req = createMockRequest("/login", {
+        searchParams: { next: "//evil.example" },
+      });
+      await middleware(req);
+
+      expect(redirectCalls).toHaveLength(1);
+      const redirected = new URL(redirectCalls[0].url);
+      expect(redirected.origin).toBe("https://www.digthepast.org");
+      expect(redirected.pathname).toBe("/home");
+    });
+
+    it("redirects to /home when ?next uses a backslash host escape", async () => {
+      const middleware = await loadMiddleware();
+      const createServerClient = await getMockCreateServerClient();
+      createServerClient.mockReturnValue({
+        auth: {
+          getSession: vi.fn().mockResolvedValue({
+            data: { session: { user: { id: "user-1" } } },
+          }),
+        },
+      });
+
+      const req = createMockRequest("/login", {
+        searchParams: { next: "/\\evil.example" },
+      });
+      await middleware(req);
+
+      expect(redirectCalls).toHaveLength(1);
+      const redirected = new URL(redirectCalls[0].url);
+      expect(redirected.origin).toBe("https://www.digthepast.org");
+      expect(redirected.pathname).toBe("/home");
+    });
   });
 
   describe("authenticated user visiting / (landing page)", () => {
@@ -483,6 +527,77 @@ describe("middleware redirect logic — KC-007", () => {
       expect(redirectCalls[0].url).toContain("next=%2Fhome");
 
       vi.useRealTimers();
+    });
+  });
+
+
+  describe("admin gate verified identity", () => {
+    function mockSupabaseIdentity({
+      sessionUserId,
+      verifiedUserId,
+    }: {
+      sessionUserId: string;
+      verifiedUserId: string;
+    }) {
+      return {
+        auth: {
+          getSession: vi.fn().mockResolvedValue({
+            data: { session: { user: { id: sessionUserId } } },
+          }),
+          getClaims: vi.fn().mockResolvedValue({
+            data: { claims: { sub: verifiedUserId, email: verifiedUserId + "@example.com" } },
+            error: null,
+          }),
+        },
+        from: vi.fn(() => ({
+          select: vi.fn(() => ({
+            eq: vi.fn((_column: string, id: string) => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: { role: id === "admin-user" ? "admin" : "player" },
+                error: null,
+              }),
+            })),
+          })),
+        })),
+      };
+    }
+
+    it("rejects a valid guest token when the stored session user id is forged as an admin", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      try {
+        const middleware = await loadMiddleware();
+        const createServerClient = await getMockCreateServerClient();
+        createServerClient.mockReturnValue(
+          mockSupabaseIdentity({ sessionUserId: "admin-user", verifiedUserId: "guest-user" })
+        );
+
+        const req = createMockRequest("/admin/dashboard");
+        await middleware(req);
+
+        expect(redirectCalls).toHaveLength(1);
+        expect(new URL(redirectCalls[0].url).pathname).toBe("/");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("allows a real admin whose verified identity matches the admin profile", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      try {
+        const middleware = await loadMiddleware();
+        const createServerClient = await getMockCreateServerClient();
+        createServerClient.mockReturnValue(
+          mockSupabaseIdentity({ sessionUserId: "admin-user", verifiedUserId: "admin-user" })
+        );
+
+        const req = createMockRequest("/admin/dashboard");
+        await middleware(req);
+
+        expect(redirectCalls).toHaveLength(0);
+        expect(nextCalls).toHaveLength(1);
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
   });
 
