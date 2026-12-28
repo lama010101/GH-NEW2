@@ -1,3 +1,5 @@
+import { directProvider, parseModelRef, providerKey } from "../../../src/core/llmProviders";
+
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 export const OPENROUTER_RATE_PER_MINUTE = 15;
 export const OPENROUTER_CALL_TIMEOUT_MS = 60_000;
@@ -39,6 +41,20 @@ export async function waitForOpenRouterSlot(now = Date.now()): Promise<void> {
     return waitForOpenRouterSlot(Date.now());
   }
   openrouterRequestTimes.push(now);
+}
+
+const providerRequestTimes = new Map<string, number[]>();
+
+async function waitForProviderSlot(provider: string, rpm: number): Promise<void> {
+  const times = providerRequestTimes.get(provider) ?? [];
+  providerRequestTimes.set(provider, times);
+  for (;;) {
+    const now = Date.now();
+    while (times.length > 0 && times[0] <= now - 60_000) times.shift();
+    if (times.length < rpm) break;
+    await new Promise((resolve) => setTimeout(resolve, Math.max(1, times[0] + 60_000 - now)));
+  }
+  times.push(Date.now());
 }
 
 export class ModelCircuitBreakers {
@@ -209,10 +225,16 @@ export async function callOpenRouter(input: {
     defer,
   });
 
-  try {
-    assertFreeModel(model, input.allowPaid === true);
-  } catch (error) {
-    return fail(0, error instanceof Error ? error.message : "paid_model_refused");
+  const ref = parseModelRef(model.id);
+  const direct = ref ? directProvider(ref.provider) : null;
+  const directKey = direct ? providerKey(direct) : null;
+  if (direct && !directKey) return fail(0, "missing_provider_key");
+  if (!direct) {
+    try {
+      assertFreeModel(model, input.allowPaid === true);
+    } catch (error) {
+      return fail(0, error instanceof Error ? error.message : "paid_model_refused");
+    }
   }
   if (input.breakers?.isOpen(model.id)) return fail(0, "circuit_open");
 
@@ -224,16 +246,22 @@ export async function callOpenRouter(input: {
     tokenCap: input.tokenCap,
   });
 
-  await waitForOpenRouterSlot();
+  if (ref && direct) {
+    body.model = ref.model;
+    delete body.reasoning; // OpenRouter-only parameter
+    await waitForProviderSlot(direct.id, direct.rpm);
+  } else {
+    await waitForOpenRouterSlot();
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), OPENROUTER_CALL_TIMEOUT_MS);
   let response: Response;
   try {
-    response = await (input.fetchImpl ?? fetch)(OPENROUTER_CHAT_URL, {
+    response = await (input.fetchImpl ?? fetch)(direct?.url ?? OPENROUTER_CHAT_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${input.apiKey}`,
+        Authorization: `Bearer ${directKey ?? input.apiKey}`,
         "X-Title": "GH-verify",
       },
       body: JSON.stringify(body),
@@ -254,7 +282,7 @@ export async function callOpenRouter(input: {
     parsed = null;
   }
   const cost = costFromResponse(parsed);
-  const halt = haltReasonForResponse(response.status, parsed);
+  const halt = direct ? null : haltReasonForResponse(response.status, parsed);
   const latency = Date.now() - started;
   if (halt) {
     input.breakers?.recordFailure(model.id);

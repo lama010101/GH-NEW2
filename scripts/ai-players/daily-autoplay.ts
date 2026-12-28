@@ -1,4 +1,5 @@
 import { config } from "dotenv";
+import { directProvider, isDirectProvider, providerKey } from "../../src/core/llmProviders";
 import { spawn, type ChildProcess } from "child_process";
 import { resolve } from "path";
 import type { Pool } from "pg";
@@ -593,6 +594,21 @@ async function acquireCallTokens(bucket: TokenBucket, calls: number): Promise<vo
 // Phase runners
 // ---------------------------------------------------------------------------
 
+/** OpenRouter is opt-in: its key is shared with another project. */
+function providerSkipReason(provider: string): string | null {
+  if (!isDirectProvider(provider)) {
+    return process.env.OPENROUTER_API_KEY?.trim() ? null : "openrouter_disabled";
+  }
+  const direct = directProvider(provider);
+  if (!direct.supportsVision) return "provider_has_no_vision";
+  if (provider === "ollama" && !process.env.OLLAMA_BASE_URL) return "ollama_not_configured";
+  return providerKey(direct) ? null : "missing_provider_key";
+}
+
+function directCatalogModel(id: string): CatalogModel {
+  return { id, isFree: true, isVision: true, contextLength: null, maxCompletion: null, promptPrice: 0, completionPrice: 0 };
+}
+
 const ROSTER_SQL = `SELECT id, name, provider, model_id, is_active, is_active_daily,
   is_active_practice, max_tokens, daily_cost_cap_usd, deleted_at
   FROM ai_players WHERE deleted_at IS NULL`;
@@ -664,6 +680,12 @@ async function runPlayPhase(
 
   const eligible: { player: AiPlayer; verdict: EligibilityVerdict }[] = [];
   for (const player of players) {
+    const blocked = providerSkipReason(player.provider);
+    if (blocked) {
+      console.log(`[ELIGIBILITY] SKIP ${player.name} (${player.model_id}): ${blocked}`);
+      continue;
+    }
+    if (isDirectProvider(player.provider)) catalog.set(player.model_id, directCatalogModel(player.model_id));
     const verdict = classifyPlayer(player, catalog.get(player.model_id) ?? null, {
       action: "proceed",
     });
@@ -1315,9 +1337,9 @@ function spawnScript(script: string, extraArgs: string[]): Promise<{ code: numbe
 async function main(): Promise<void> {
   const { dryRun, phase } = parseArgs();
 
-  if (!process.env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY.trim().length === 0) {
+  if (!process.env.GEMINI_API_KEY?.trim() && !process.env.OLLAMA_BASE_URL && !process.env.OPENROUTER_API_KEY?.trim()) {
     if (!dryRun) {
-      console.error("OPENROUTER_API_KEY is missing.");
+      console.error("No provider configured: set GEMINI_API_KEY or OLLAMA_BASE_URL.");
       process.exit(1);
     }
   }

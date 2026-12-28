@@ -4,6 +4,7 @@ import {
   providerPrefix,
   type OpenRouterCatalogModel,
 } from "./openrouter";
+import { directProvider, parseModelRef, providerKey } from "../../../src/core/llmProviders";
 
 export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 
@@ -58,22 +59,25 @@ export async function fetchModelCatalog(apiKey: string, fetchImpl: typeof fetch 
   }
 }
 
+// Order matters: A reads the full evidence pack (needs a large token budget),
+// B and C only see proven quotes.
+export const DEFAULT_VERIFY_MODELS = "google:gemini-3.8-flash,groq:openai/gpt-oss-120b,groq:qwen/qwen3.8-27b";
+
 export async function pickVerifyModels(input: {
   apiKey: string;
   fetchImpl?: typeof fetch;
-  maxPreflights?: number;
+  env?: Record<string, string | undefined>;
 }): Promise<PickedVerifyModels | null> {
-  const catalog = await fetchModelCatalog(input.apiKey, input.fetchImpl);
+  const env = input.env ?? process.env;
+  const refs = (env.VERIFY_MODELS || DEFAULT_VERIFY_MODELS).split(",").map((ref) => ref.trim()).filter(Boolean);
   const evidence: ModelPreflightEvidence[] = [];
   const chosen: OpenRouterCatalogModel[] = [];
-  const families = new Set<string>();
-  let preflights = 0;
 
-  for (const model of catalog) {
-    if (chosen.length >= 3 || preflights >= (input.maxPreflights ?? 12)) break;
-    const family = providerPrefix(model.id);
-    if (families.has(family)) continue;
-    preflights += 1;
+  for (const ref of refs) {
+    if (chosen.length >= 3) break;
+    const parsed = parseModelRef(ref);
+    if (!parsed || !providerKey(directProvider(parsed.provider, env), env)) continue;
+    const model: OpenRouterCatalogModel = { id: ref, supported_parameters: ["response_format"] };
     const result = await callOpenRouter({
       apiKey: input.apiKey,
       catalogModel: model,
@@ -81,26 +85,10 @@ export async function pickVerifyModels(input: {
       maxTokens: 1,
       fetchImpl: input.fetchImpl,
     });
-    evidence.push({
-      model: model.id,
-      family,
-      ok: result.ok,
-      status: result.status,
-      error_class: result.error_class,
-      supports_json: supportsResponseJson(model),
-    });
-    if (result.ok) {
-      chosen.push(model);
-      families.add(family);
-    }
+    evidence.push({ model: ref, family: providerPrefix(ref), ok: result.ok, status: result.status, error_class: result.error_class, supports_json: true });
+    if (result.ok) chosen.push(model);
   }
 
   if (chosen.length < 2) return null;
-  return {
-    a: chosen[0],
-    b: chosen[1],
-    c: chosen.length >= 3 ? chosen[2] : null,
-    evidence,
-    candidate_count: catalog.length,
-  };
+  return { a: chosen[0], b: chosen[1], c: chosen[2] ?? null, evidence, candidate_count: refs.length };
 }
