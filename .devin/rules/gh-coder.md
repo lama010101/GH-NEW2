@@ -225,7 +225,7 @@ After successful task:
 
 Update:
 
-D:\GH-NEW\docs\PROGRESS.md
+docs/PROGRESS.md
 
 Must include:
 
