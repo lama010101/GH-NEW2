@@ -40,3 +40,25 @@ export function parseModelRef(ref: string): { provider: DirectProviderId; model:
   const model = ref.slice(at + 1);
   return isDirectProvider(provider) && model ? { provider, model } : null;
 }
+
+/** Direct providers take images as base64 data, not as remote URLs. */
+export async function inlineImages(messages: unknown[], fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<unknown[]> {
+  return Promise.all(
+    messages.map(async (message) => {
+      const content = (message as { content?: unknown }).content;
+      if (!Array.isArray(content)) return message;
+      const parts = await Promise.all(
+        content.map(async (part) => {
+          const image = (part as { image_url?: { url?: unknown } }).image_url;
+          if (typeof image?.url !== "string" || image.url.startsWith("data:")) return part;
+          const response = await fetchImpl(image.url, { signal });
+          if (!response.ok) throw new Error(`image_download_${response.status}`);
+          const type = response.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+          const data = Buffer.from(await response.arrayBuffer()).toString("base64");
+          return { ...(part as object), image_url: { ...image, url: `data:${type};base64,${data}` } };
+        })
+      );
+      return { ...(message as object), content: parts };
+    })
+  );
+}

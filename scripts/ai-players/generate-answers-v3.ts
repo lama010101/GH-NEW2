@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { directProvider, isDirectProvider, providerKey } from "../../src/core/llmProviders";
+import { directProvider, inlineImages, isDirectProvider, providerKey } from "../../src/core/llmProviders";
 import { createHash } from "crypto";
 import { getDbPool } from "@/server/db";
 import { evaluateRound } from "@/core/rules";
@@ -1305,7 +1305,11 @@ async function callOpenRouter(
           "HTTP-Referer": "https://guess-history.com",
           "X-Title": "Guess-History AI Players",
         },
-        body: JSON.stringify(requestBody),
+        body: JSON.stringify(
+          isDirectProvider(PROVIDER)
+            ? { ...requestBody, messages: await inlineImages(messages, fetch, AbortSignal.timeout(remainingMs)) }
+            : requestBody
+        ),
         signal: AbortSignal.timeout(remainingMs),
       });
       responseText = await response.text();

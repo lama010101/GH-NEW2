@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { pickVerifyModels } from "../../scripts/verify/lib/modelPicker";
-import { parseModelRef, providerKey, directProvider } from "./llmProviders";
+import { parseModelRef, providerKey, directProvider, inlineImages } from "./llmProviders";
 
 describe("direct free providers", () => {
   it("parses refs and keeps slashes in the model id", () => {
@@ -25,5 +25,11 @@ describe("direct free providers", () => {
     expect(urls).toHaveLength(3);
     expect(urls.some((url) => url.includes("openrouter"))).toBe(false);
     vi.unstubAllEnvs();
+  });
+
+  it("sends image bytes instead of a remote URL", async () => {
+    const fetchImpl = (async () => new Response("abc", { headers: { "content-type": "image/png" } })) as typeof fetch;
+    const [message] = await inlineImages([{ role: "user", content: [{ type: "image_url", image_url: { url: "https://x/y.png" } }] }], fetchImpl);
+    expect((message as { content: { image_url: { url: string } }[] }).content[0].image_url.url).toBe("data:image/png;base64,YWJj");
   });
 });
