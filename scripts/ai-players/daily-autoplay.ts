@@ -1354,7 +1354,9 @@ async function main(): Promise<void> {
     const code = await runPlayPhase(pool, ph, dryRun);
     if (code !== 0) exitCode = code;
   }
-  if ((phase === "audit" || phase === "all") && !isFleetHaltLatched()) {
+  const auditSkipped = phase === "all" && !process.env.OPENROUTER_API_KEY?.trim();
+  if (auditSkipped) console.log("[AUDIT] skipped: no OpenRouter key (dispatch phase=audit to run it)");
+  if ((phase === "audit" || phase === "all") && !auditSkipped && !isFleetHaltLatched()) {
     const code = await runAuditPhase(dryRun);
     if (code !== 0) exitCode = code;
   }

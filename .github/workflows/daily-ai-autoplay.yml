@@ -86,4 +86,8 @@ jobs:
 
       - name: Run event audits
         if: github.event.schedule == '37 20 * * *' || inputs.phase == 'audit'
+        # Audits are manual-only and still run on OpenRouter; the key is
+        # scoped to this step so the play phases never receive it.
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: npx tsx scripts/ai-players/audit-run.ts
