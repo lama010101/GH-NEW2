@@ -21,6 +21,9 @@ const EXPECTED: Record<
   { airId: string | null; price: number | null; enabled: boolean }
 > = {
   "bfl-flux-1-kontext-pro": { airId: "bfl:3@1", price: 0.04, enabled: true },
+  "bfl-flux-2-pro": { airId: "bfl:5@1", price: 0.045, enabled: true },
+  "bytedance-seedream-5-5": { airId: "bytedance:seedream@5.5", price: 0.02, enabled: true },
+  "google-gemini-nano-banana-3": { airId: "google:gemini-nano-banana@3", price: 0.041, enabled: true },
   "bfl-flux-1-1-pro": { airId: "bfl:2@1", price: 0.04, enabled: true },
   "bfl-flux-1-1-pro-ultra": { airId: "bfl:2@2", price: 0.06, enabled: true },
   "bfl-flux-1-kontext-max": { airId: "bfl:4@1", price: 0.08, enabled: true },
@@ -28,8 +31,8 @@ const EXPECTED: Record<
 };
 
 describe("IMAGE_GEN_REGISTRY", () => {
-  it("contains exactly the 5 live seeded entries", () => {
-    expect(IMAGE_GEN_REGISTRY).toHaveLength(5);
+  it("contains exactly the 8 live seeded entries", () => {
+    expect(IMAGE_GEN_REGISTRY).toHaveLength(8);
     expect(IMAGE_GEN_REGISTRY.map((m) => m.id).sort()).toEqual(
       Object.keys(EXPECTED).sort()
     );
@@ -110,8 +113,8 @@ describe("promptTemplate", () => {
     expect(GENERATOR_POSITIVE_TEMPLATE).toContain("{title}");
     expect(GENERATOR_POSITIVE_TEMPLATE).toContain("{year}");
     expect(GENERATOR_POSITIVE_TEMPLATE).toContain("{location}");
-    expect(GENERATOR_POSITIVE_TEMPLATE).toContain("Documentary photograph");
-    expect(GENERATOR_POSITIVE_TEMPLATE).toContain("No readable text");
+    expect(GENERATOR_POSITIVE_TEMPLATE).toContain("Photorealistic documentary photograph");
+    expect(GENERATOR_POSITIVE_TEMPLATE).not.toMatch(/\bno\b|\bwithout\b/i);
   });
 
   it("negative template matches the spec list verbatim", () => {

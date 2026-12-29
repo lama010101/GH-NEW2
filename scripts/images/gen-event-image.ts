@@ -2,7 +2,7 @@
 //
 //   npx tsx --env-file=<path> scripts/images/gen-event-image.ts \
 //     --event-ids=<uuid,uuid,...> | --candidate-ids=<uuid,uuid,...> \
-//     --model=<registry id> [--max-cost-usd=1.00] [--dry-run|--live]
+//     --model=<registry id> [--briefs-file=<event-id-to-brief.json>] [--max-cost-usd=1.00] [--dry-run|--live]
 //
 // --dry-run is the DEFAULT: prints the resolved plan (targets, model, est
 // cost) with zero provider calls and zero writes. --live spends real money
@@ -17,6 +17,7 @@
 //
 // Provider 401/402/403 abort the whole run immediately (exit 1).
 
+import { readFileSync } from "node:fs";
 import { getDbPool } from "@/server/db";
 import { isUuid } from "@/core/isUuid";
 import {
@@ -26,6 +27,8 @@ import {
 import {
   buildGeneratorPrompt,
   buildGeneratorNegativePrompt,
+  normalizeVisualBrief,
+  validateVisualBrief,
 } from "@/core/imageGen/promptTemplate";
 import {
   generateAndStoreImage,
@@ -99,6 +102,40 @@ function parseIdList(raw: string | null, flag: string): string[] {
   return ids;
 }
 
+function loadBriefsFile(path: string | null): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!path) return out;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    logError(`Invalid --briefs-file JSON: ${e instanceof Error ? e.message : String(e)}`);
+    process.exit(1);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    logError("Invalid --briefs-file: expected a JSON object mapping event id to brief");
+    process.exit(1);
+  }
+  for (const [eventId, rawBrief] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!isUuid(eventId)) {
+      logError(`Invalid --briefs-file key (expected event uuid): ${eventId.slice(0, 8)}…`);
+      process.exit(1);
+    }
+    if (typeof rawBrief !== "string") {
+      logError(`Invalid --briefs-file value for event ${eventId.slice(0, 8)}…: expected string`);
+      process.exit(1);
+    }
+    const brief = normalizeVisualBrief(rawBrief);
+    const problems = validateVisualBrief(brief);
+    if (problems.length > 0) {
+      logError(`Invalid visual brief for event ${eventId.slice(0, 8)}…: ${problems.join("|")}`);
+      process.exit(1);
+    }
+    out.set(eventId, brief);
+  }
+  return out;
+}
+
 function parseArgs() {
   const args = process.argv.slice(2);
   const opt = (name: string): string | null =>
@@ -120,9 +157,10 @@ function parseArgs() {
     logError("Provide --model=<registry id>");
     process.exit(1);
   }
+  const briefs = loadBriefsFile(opt("briefs-file"));
   const live = args.includes("--live");
   const dryRun = !live; // --dry-run is the default; --live spends
-  return { eventIds, candidateIds, modelId, maxCostUsd, dryRun, live };
+  return { eventIds, candidateIds, modelId, maxCostUsd, dryRun, live, briefs };
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +275,7 @@ async function main() {
     for (const t of targets) {
       const prompt = buildGeneratorPrompt({
         title: t.title, year: t.year, location: t.location,
+        visualBrief: args.briefs.get(t.id) ?? null,
       });
       log(
         `  ${t.kind} ${t.id.slice(0, 8)}… title="${(t.title ?? "").slice(0, 60)}"` +
@@ -261,6 +300,7 @@ async function main() {
     }
     const prompt = buildGeneratorPrompt({
       title: t.title, year: t.year, location: t.location,
+      visualBrief: args.briefs.get(t.id) ?? null,
     });
     try {
       const r = await generateAndStoreImage({

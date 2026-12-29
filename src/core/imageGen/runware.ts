@@ -87,7 +87,23 @@ const BFL_MODEL_CONFIGS: Record<string, BflModelConfig> = {
     supportsSteps: false,
     supportsCfgScale: false,
   },
+  "bfl:5@1": {
+    providerSettings: { safetyTolerance: 2 },
+    supportsSteps: false,
+    supportsCfgScale: false,
+  },
 };
+
+// Machine-verified against the per-model Runware OpenAPI schemas on
+// 2026-12-29. FLUX.1 [schnell] is the only registered model whose schema
+// exposes negativePrompt, steps, or CFGScale; the parameter name is camelCase.
+const MODELS_SUPPORTING_NEGATIVE_PROMPT = new Set(["runware:100@1"]);
+const MODELS_SUPPORTING_STEPS = new Set(["runware:100@1"]);
+const MODELS_SUPPORTING_CFG_SCALE = new Set(["runware:100@1"]);
+
+export function runwareSupportsNegativePrompt(model: string): boolean {
+  return MODELS_SUPPORTING_NEGATIVE_PROMPT.has(model.toLowerCase());
+}
 
 function sanitizeDimension(value: number | undefined, fallback: number): number {
   if (typeof value === "number" && Number.isFinite(value) && value >= 64) {
@@ -145,8 +161,12 @@ export async function generateImageRunware(
 
   const width = sanitizeDimension(input.width, 1024);
   const height = sanitizeDimension(input.height, 1024);
-  const supportsSteps = !isBflModel || bflConfig?.supportsSteps === true;
-  const supportsCfgScale = !isBflModel || bflConfig?.supportsCfgScale === true;
+  const supportsSteps = isBflModel
+    ? bflConfig?.supportsSteps === true
+    : MODELS_SUPPORTING_STEPS.has(modelKey);
+  const supportsCfgScale = isBflModel
+    ? bflConfig?.supportsCfgScale === true
+    : MODELS_SUPPORTING_CFG_SCALE.has(modelKey);
 
   const steps = supportsSteps
     ? sanitizePositiveNumber(input.steps, 20)
@@ -170,7 +190,9 @@ export async function generateImageRunware(
   };
 
   if (steps !== undefined) task.steps = steps;
-  if (negativePrompt) task.negative_prompt = negativePrompt;
+  if (negativePrompt && runwareSupportsNegativePrompt(modelKey)) {
+    task.negativePrompt = negativePrompt;
+  }
   if (cfgScale !== undefined) task.CFGScale = cfgScale;
   if (isBflModel && bflConfig) {
     task.providerSettings = { bfl: bflConfig.providerSettings };

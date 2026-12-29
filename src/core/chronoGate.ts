@@ -42,11 +42,23 @@ export function decideChronoGate(audits: readonly ChronoModelAudit[]): ChronoGat
   };
 }
 
-export function chronoNegativeAppend(negativePrompt: string, categories: readonly string[]): string {
-  const base = negativePrompt.trim();
-  const additions = categories
-    .map((c) => c.replace(/_/g, " ").trim())
-    .filter((c) => c.length > 0 && !base.toLowerCase().includes(c.toLowerCase()));
-  if (!additions.length) return base;
-  return `${base}, anachronistic ${additions.join(", anachronistic ")}`;
+const POSITIVE_CHRONO_CORRECTIONS: Record<string, string> = {
+  attire: "period-correct clothing and wearables",
+  technology: "period-correct tools and machinery",
+  vehicles: "period-correct vehicles and transport",
+  architecture: "period-correct buildings and infrastructure",
+  weapons_military: "period-correct weapons and military equipment",
+  signage_text: "plain surfaces appropriate to the period",
+  lighting_photo: "period-correct lighting and photographic texture",
+  food_objects: "period-correct food, drink, tableware and household items",
+  other: "period-correct scene details",
+};
+
+/** Positive-only regeneration wording: what should be visible, never an exclusion list. */
+export function chronoPositiveCorrection(categories: readonly string[]): string {
+  const visible = categories
+    .map((category) => POSITIVE_CHRONO_CORRECTIONS[category] ?? `period-correct ${category.replace(/_/g, " ").trim()}`)
+    .filter((phrase) => phrase.length > 0);
+  if (!visible.length) return "The regenerated scene shows period-correct details suited to the stated year and place.";
+  return `The regenerated scene shows ${visible.join(", ")} suited to the stated year and place.`;
 }
