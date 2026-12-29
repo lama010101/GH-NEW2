@@ -57,6 +57,7 @@ async function main() {
       chronoClean: chrono.pass === true,
       imageHeld: row.checks?.image_status === "held" || chrono.held === true,
       hints,
+      eventYear: pack.year,
       verification,
     });
     if (verifyError) gate.reasons.push(`blind_verify_error:${verifyError.slice(0,80)}`);

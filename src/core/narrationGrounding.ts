@@ -3,6 +3,7 @@
 
 import { formatSignedYear } from "./signedYear";
 import { validateVisualBrief } from "./imageGen/promptTemplate";
+import { isCodeAnchor } from "./whenReferenceAnchors";
 
 export type EvidencePack = {
   title: string;
@@ -170,6 +171,8 @@ export function validateNarrationDraft(draft: NarrationDraft, pack: EvidencePack
   if (words < 60 || words > 90) reasons.push(`description_word_count_${words}_outside_60_90`);
   validateTextGrounding(draft.description, normalizedEvidence, "description", reasons);
   for (const hint of draft.hints) {
+    // Code-built reference clues name a different event, so they are not in the evidence pack.
+    if (isCodeAnchor(hint)) continue;
     validateTextGrounding(hint.content, normalizedEvidence, `hint_${hint.type}_${hint.tier}`, reasons);
   }
   validateTextGrounding(draft.imagePrompt, normalizedEvidence, "image_prompt", reasons);
