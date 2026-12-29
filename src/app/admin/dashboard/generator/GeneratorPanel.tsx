@@ -12,6 +12,7 @@ import {
   buildGeneratorNegativePrompt,
 } from "@/core/imageGen/promptTemplate";
 import { acceptGeneratedImage, rejectGeneratedImage } from "./actions";
+import type { NeedsNewImageRow } from "./needsNewImageQuery";
 
 export type PanelModel = {
   id: string;
@@ -44,9 +45,11 @@ const CONFIRM_PRICE_THRESHOLD_USD = 0.1;
 export function GeneratorPanel({
   models,
   holds,
+  needsNewImage,
 }: {
   models: PanelModel[];
   holds: HeldRow[];
+  needsNewImage: NeedsNewImageRow[];
 }) {
   const enabledModels = models.filter((m) => m.enabled);
   const [modelId, setModelId] = useState(enabledModels[0]?.id ?? "");
@@ -361,6 +364,69 @@ export function GeneratorPanel({
                 <td data-label="Category">{h.element_category}</td>
                 <td className="num" data-label="Flaggers">
                   {h.flagger_count}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <div className="ops-panel-title" style={{ marginTop: 20 }}>
+        Needs new image ({needsNewImage.length})
+      </div>
+      <div className="ops-panel-sub">
+        CTO claude-review-1229 flags on current primary images.
+      </div>
+      {needsNewImage.length === 0 ? (
+        <div className="ops-empty">
+          No CTO review flags on current primary images.
+        </div>
+      ) : (
+        <table className="ops-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Event ID</th>
+              <th>Reason</th>
+              <th>Retired</th>
+            </tr>
+          </thead>
+          <tbody>
+            {needsNewImage.map((row) => (
+              <tr key={row.id}>
+                <td data-label="Event">
+                  {row.slug ? (
+                    <a
+                      className="ops-celllink"
+                      href={`/events/${row.slug}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      {row.title ?? row.event_id.slice(0, 8)}
+                    </a>
+                  ) : (
+                    (row.title ?? row.event_id.slice(0, 8))
+                  )}
+                </td>
+                <td data-label="Event ID">
+                  <input
+                    className="ops-input ops-mono"
+                    style={{ width: "36ch" }}
+                    readOnly
+                    value={row.event_id}
+                    onFocus={(e) => e.currentTarget.select()}
+                    aria-label={`Event ID for ${row.title ?? row.event_id}`}
+                  />
+                </td>
+                <td data-label="Reason">{row.reason ?? "—"}</td>
+                <td data-label="Retired">
+                  <span
+                    className={`ops-chip ${
+                      row.retired ? "ops-chip-bad" : "ops-chip-ok"
+                    }`}
+                  >
+                    {row.retired ? "retired" : "in play"}
+                  </span>
                 </td>
               </tr>
             ))}

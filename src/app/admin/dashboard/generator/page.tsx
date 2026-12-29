@@ -5,6 +5,10 @@ import { IMAGE_GEN_REGISTRY } from "@/core/imageGen/registry";
 import { CandidateTable, type CandidateRow } from "./CandidateTable";
 import { CANDIDATE_STATUSES, statusChipClass } from "./formatCandidates";
 import { GeneratorPanel, type HeldRow } from "./GeneratorPanel";
+import {
+  NEEDS_NEW_IMAGE_SQL,
+  type NeedsNewImageRow,
+} from "./needsNewImageQuery";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +106,16 @@ export default async function GeneratorCandidatesPage({
     holds = [];
   }
 
+  let needsNewImage: NeedsNewImageRow[] = [];
+  try {
+    const needsNewImageRes = await pool.query<NeedsNewImageRow>(
+      NEEDS_NEW_IMAGE_SQL
+    );
+    needsNewImage = needsNewImageRes.rows;
+  } catch {
+    needsNewImage = [];
+  }
+
   const rows = rowsRes.rows;
   const total = countRes.rows[0]?.total ?? 0;
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -159,7 +173,11 @@ export default async function GeneratorCandidatesPage({
         </span>
       </div>
 
-      <GeneratorPanel models={models} holds={holds} />
+      <GeneratorPanel
+        models={models}
+        holds={holds}
+        needsNewImage={needsNewImage}
+      />
 
       <CandidateTable rows={rows} />
 

@@ -82,6 +82,7 @@
     "husky": "^9.1.7",
     "jsdom": "^25.0.1",
     "partykit": "^0.0.115",
+    "pg-mem": "3.0.14",
     "postcss": "^8.5.14",
     "supabase": "^2.104.0",
     "tailwindcss": "^4.3.0",
