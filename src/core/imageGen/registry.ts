@@ -3,9 +3,10 @@
 // Provider is Runware ONLY (CTO ruling): POST https://api.runware.ai/v1,
 // array-of-one task, Bearer RUNWARE_API_KEY. `airId` is the Runware AIR
 // identifier sent as the task `model` field; `id` is the Runware docs slug
-// used as model_id in the UI / log / CLI. Every airId below was verified
-// live (status "live") in https://runware.ai/docs/models/index.json on
-// 2026-11-22 — see D:\gh-audits\1122-815\PLAN.md for the check output.
+// used as model_id in the UI / log / CLI. AIR ids, live status, parameter
+// schemas and prices were machine-verified against
+// https://runware.ai/docs/models/index.json and the per-model schema.json
+// documents on 2026-12-29.
 //
 // Pure module: no env access, no I/O — safe to import from client and
 // server code. hasKey is computed server-side by the caller.
@@ -52,6 +53,29 @@ const BFL_KONTEXT_SIZES: readonly ImageGenSize[] = [
   { width: 672, height: 1568 },
 ];
 
+// FLUX.2 [pro] — schema: w/h int 256–2048, multipleOf 16.
+const BFL_FLUX2_SIZES: readonly ImageGenSize[] = [
+  { width: 1024, height: 576 },
+  { width: 1280, height: 720 },
+  PIPELINE_DEFAULT_SIZE,
+  { width: 1920, height: 1088 },
+];
+
+// Seedream 5.5 — schema: arbitrary w/h 256–16383, output area
+// 921600–8294400 px and ratio 1:16–16:1.
+const SEEDREAM_5_5_SIZES: readonly ImageGenSize[] = [
+  { width: 1280, height: 720 },
+  PIPELINE_DEFAULT_SIZE,
+  { width: 1920, height: 1080 },
+];
+
+// Gemini Nano Banana 3 — schema: w/h pairs from 512–2048 are generated as sent.
+const NANO_BANANA_3_SIZES: readonly ImageGenSize[] = [
+  { width: 1280, height: 720 },
+  PIPELINE_DEFAULT_SIZE,
+  { width: 1920, height: 1080 },
+];
+
 // FLUX.1 [schnell] — schema: w/h int 128–2048, multipleOf 64.
 const SCHNELL_SIZES: readonly ImageGenSize[] = [
   { width: 512, height: 512 },
@@ -78,6 +102,42 @@ export const IMAGE_GEN_REGISTRY: readonly ImageGenRegistryEntry[] = [
     requiredKeyName: "RUNWARE_API_KEY",
     enabled: true,
     notes: "pipeline default: 16:9 1360x768 webp",
+  },
+  {
+    id: "bfl-flux-2-pro",
+    label: "FLUX.2 [pro]",
+    provider: "runware",
+    airId: "bfl:5@1",
+    price_usd_est: 0.045,
+    nativeSizes: BFL_FLUX2_SIZES,
+    defaultSize: PIPELINE_DEFAULT_SIZE,
+    requiredKeyName: "RUNWARE_API_KEY",
+    enabled: true,
+    notes: "first output megapixel $0.03, each further started megapixel $0.015",
+  },
+  {
+    id: "bytedance-seedream-5-5",
+    label: "Seedream 5.5",
+    provider: "runware",
+    airId: "bytedance:seedream@5.5",
+    price_usd_est: 0.02,
+    nativeSizes: SEEDREAM_5_5_SIZES,
+    defaultSize: PIPELINE_DEFAULT_SIZE,
+    requiredKeyName: "RUNWARE_API_KEY",
+    enabled: true,
+    notes: "up to 1.5K / 2.61 MP output tier",
+  },
+  {
+    id: "google-gemini-nano-banana-3",
+    label: "Gemini Nano Banana 3",
+    provider: "runware",
+    airId: "google:gemini-nano-banana@3",
+    price_usd_est: 0.041,
+    nativeSizes: NANO_BANANA_3_SIZES,
+    defaultSize: PIPELINE_DEFAULT_SIZE,
+    requiredKeyName: "RUNWARE_API_KEY",
+    enabled: true,
+    notes: "published 1344x756 text-to-image example cost $0.0409605",
   },
   {
     id: "bfl-flux-1-1-pro",

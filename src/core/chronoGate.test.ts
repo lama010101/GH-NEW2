@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chronoNegativeAppend, decideChronoGate } from "./chronoGate";
+import { chronoPositiveCorrection, decideChronoGate } from "./chronoGate";
 
 describe("chronoGate", () => {
   it("holds only when two independent models flag the same category", () => {
@@ -25,8 +25,10 @@ describe("chronoGate", () => {
     expect(result.clean).toBe(false);
     expect(result.reasons).toContain("chrono_independent_models_1_below_2");
   });
-  it("appends categories to negative prompts without duplicating", () => {
-    expect(chronoNegativeAppend("text, modern objects", ["power_lines"])).toContain("anachronistic power lines");
-    expect(chronoNegativeAppend("modern objects", ["modern objects"])).toBe("modern objects");
+  it("expresses regeneration fixes as positive visible replacements", () => {
+    const correction = chronoPositiveCorrection(["vehicles", "signage_text"]);
+    expect(correction).toContain("period-correct vehicles and transport");
+    expect(correction).toContain("plain surfaces appropriate to the period");
+    expect(correction).not.toMatch(/\bno\b|\bwithout\b|avoid|anachronistic/i);
   });
 });

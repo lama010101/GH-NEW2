@@ -24,7 +24,7 @@ function hints() {
   return mergeWithDeterministicAnchors(generated, { year: 1969, continent: "Oceania", locationName: "Sea of Tranquility", country: "Moon" });
 }
 function draft(description: string, imagePrompt = "Documentary photograph of Moon landing, 1969, Sea of Tranquility. Visible evidence-only details: Apollo 11 lunar module and grey dust."): NarrationDraft {
-  return { description, hints: hints(), imagePrompt, negativePrompt: "readable text, signage, logos, flags, insignia, watermark, signature, modern objects, anachronistic clothing", theme: "space", category: "science" };
+  return { description, hints: hints(), imagePrompt, visualBrief: "lunar module, grey dust, space suits, astronauts guiding equipment across the surface", negativePrompt: "readable text, signage, logos, flags, insignia, watermark, signature, modern objects, anachronistic clothing", theme: "space", category: "science" };
 }
 const goodDescription = "Apollo 11 was the spaceflight that first landed humans on the Moon in 1969. Neil Armstrong and Buzz Aldrin landed the Lunar Module Eagle at the Sea of Tranquility on 20 July 1969. The mission became a defining moment in space exploration and demonstrated a new level of crewed flight for people around the world during a decisive era worldwide.";
 

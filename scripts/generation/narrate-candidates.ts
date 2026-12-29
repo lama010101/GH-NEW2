@@ -24,11 +24,12 @@ function draftFrom(value: unknown, input: { title: string; year: number; locatio
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
   if (typeof row.description !== "string") return null;
-  const visual = typeof row.visual_details === "string" && row.visual_details.trim() ? ` Visible evidence-only details: ${row.visual_details.trim()}.` : "";
+  const visualBrief = typeof row.visual_brief === "string" ? row.visual_brief.trim() : "";
   return {
     description: row.description.trim(),
     hints: parseHints(row.hints),
-    imagePrompt: `${buildGeneratorPrompt({ title: input.title, year: input.year, location: input.location })}${visual}`,
+    imagePrompt: buildGeneratorPrompt({ title: input.title, year: input.year, location: input.location, visualBrief }),
+    visualBrief,
     negativePrompt: buildGeneratorNegativePrompt(),
     theme: typeof row.theme === "string" ? row.theme : null,
     category: typeof row.category === "string" ? row.category : null,
@@ -49,8 +50,8 @@ function allowedProperNouns(packJson: string): string[] {
 function narrationPrompt(packJson: string, retryFeedback: string[] | null) {
   const allowed = allowedProperNouns(packJson);
   return [
-    { role: "system" as const, content: "You write historical copy using ONLY the supplied evidence pack. Never use model memory. Return one JSON object only." },
-    { role: "user" as const, content: `Evidence pack JSON:\n${packJson}\n\nAllowed proper nouns copied from evidence (use generic nouns for anything else): ${allowed.join("; ")}\n\nReturn JSON with keys description, hints, visual_details, theme, category. Rules: description 60-90 words, evidence-only; hints must include exactly these six rows: tier 2/4/5 for type when and tier 2/4/5 for type where, each evidence-only; visual_details is a short evidence-only scene description for a documentary photograph; do not invent names, numbers, dates, places, readable text, logos, flags, insignia, or modern objects. Copy every proper noun exactly from the evidence; when uncertain, use generic nouns instead of introducing a name.${retryFeedback?.length ? `\nPrevious output failed these mechanical checks; correct only those failures: ${retryFeedback.join("; ")}` : ""}` },
+    { role: "system" as const, content: "You write historical copy using ONLY the supplied evidence pack for descriptions and hints. For visual_brief you may use general historical visual knowledge limited to generic period details. Return one JSON object only." },
+    { role: "user" as const, content: `Evidence pack JSON:\n${packJson}\n\nAllowed proper nouns copied from evidence (use generic nouns for anything else): ${allowed.join("; ")}\n\nReturn JSON with keys description, hints, visual_brief, theme, category. Rules: description 60-90 words, evidence-only; hints must include exactly these six rows: tier 2/4/5 for type when and tier 2/4/5 for type where, each evidence-only. visual_brief may use general historical model knowledge and must be a lowercase comma-separated scene brief specific to the year and place: period-correct setting and buildings, clothing, equipment and vehicles, and the central action. visual_brief must use generic nouns only and must contain no proper nouns, no numbers or number words, no quoted strings, no negations, and no words that invite rendered lettering. Description and hints stay evidence-only; do not invent names, numbers, dates, places, readable text, logos, flags, insignia, or modern objects in them. Copy every proper noun exactly from the evidence; when uncertain, use generic nouns instead of introducing a name.${retryFeedback?.length ? `\nPrevious output failed these mechanical checks; correct only those failures: ${retryFeedback.join("; ")}` : ""}` },
   ];
 }
 
@@ -83,12 +84,12 @@ async function main() {
           type: "object",
           properties: {
             description: { type: "string" },
-            visual_details: { type: "string" },
+            visual_brief: { type: "string" },
             theme: { type: "string" },
             category: { type: "string" },
             hints: { type: "array", items: { type: "object", properties: { tier: { type: "integer" }, type: { type: "string", enum: ["when", "where"] }, content: { type: "string" } }, required: ["tier", "type", "content"] } },
           },
-          required: ["description", "hints", "visual_details", "theme", "category"],
+          required: ["description", "hints", "visual_brief", "theme", "category"],
         },
         maxTokens: 3000,
       });
@@ -118,7 +119,7 @@ async function main() {
     if (write) await writeCandidateState(pool, row, {
       status: "narrated", title: pack.title, description: draft.description, ai_prompt: draft.imagePrompt,
       negative_prompt: draft.negativePrompt, hints: draft.hints, theme: draft.theme, category: draft.category,
-      checksPatch: { narration: { pass: true, model: model, calls, cost_usd: cost, description_words: validation.descriptionWords, grounding: "mechanical_evidence_pack" } },
+      checksPatch: { narration: { pass: true, model: model, calls, cost_usd: cost, description_words: validation.descriptionWords, visual_brief: draft.visualBrief, grounding: "mechanical_evidence_pack" } },
     });
   }
   log(`[narrate] done narrated=${narrated} rejected=${rejected} skipped=${skipped}`);

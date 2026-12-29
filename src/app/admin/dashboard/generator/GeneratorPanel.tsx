@@ -55,6 +55,7 @@ export function GeneratorPanel({
   const [title, setTitle] = useState("");
   const [year, setYear] = useState("");
   const [location, setLocation] = useState("");
+  const [visualBrief, setVisualBrief] = useState("");
   const [prompt, setPrompt] = useState("");
   const [promptTouched, setPromptTouched] = useState(false);
   const [negativePrompt, setNegativePrompt] = useState(
@@ -78,8 +79,9 @@ export function GeneratorPanel({
         title: title || null,
         year: year.trim() === "" ? null : parseInt(year, 10),
         location: location || null,
+        visualBrief: visualBrief || null,
       }),
-    [title, year, location]
+    [title, year, location, visualBrief]
   );
 
   function applyTemplate() {
@@ -212,6 +214,15 @@ export function GeneratorPanel({
             className="ops-input"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
+          />
+        </label>
+        <label className="ops-field">
+          <span className="ops-field-label">Visual brief</span>
+          <input
+            className="ops-input"
+            value={visualBrief}
+            onChange={(e) => setVisualBrief(e.target.value)}
+            placeholder="lowercase generic scene description"
           />
         </label>
       </div>

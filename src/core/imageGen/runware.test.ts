@@ -66,7 +66,8 @@ describe("generateImageRunware", () => {
     expect(task.taskType).toBe("imageInference");
     expect(task.model).toBe("bfl:2@1");
     expect(task.positivePrompt).toBe(BASE.prompt);
-    expect(task.negative_prompt).toBe("text, watermark");
+    expect(task.negativePrompt).toBeUndefined();
+    expect(task.negative_prompt).toBeUndefined();
     expect(task.outputType).toBe("URL");
     expect(task.numberResults).toBe(1);
     expect(task.includeCost).toBe(true);
@@ -81,14 +82,15 @@ describe("generateImageRunware", () => {
     });
   });
 
-  it("sends steps + CFGScale + negative_prompt for non-bfl models (schnell)", async () => {
+  it("sends steps + CFGScale + camelCase negativePrompt for schema-supported schnell", async () => {
     fetchMock.mockResolvedValue(okResponse("https://x/img.jpg", 0.0006));
     await generateImageRunware({ ...BASE, model: "runware:100@1" });
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const task = JSON.parse(init.body as string)[0] as Record<string, unknown>;
     expect(task.steps).toBe(20);
     expect(task.CFGScale).toBe(4);
-    expect(task.negative_prompt).toBe("text, watermark");
+    expect(task.negativePrompt).toBe("text, watermark");
+    expect(task.negative_prompt).toBeUndefined();
     expect(task.providerSettings).toBeUndefined();
   });
 
@@ -100,7 +102,7 @@ describe("generateImageRunware", () => {
     expect(task.providerSettings).toEqual({ bfl: { safetyTolerance: 6 } });
   });
 
-  it("omits negative_prompt when empty and honors caller steps/cfg overrides", async () => {
+  it("omits negativePrompt when empty and honors caller steps/cfg overrides", async () => {
     fetchMock.mockResolvedValue(okResponse());
     await generateImageRunware({
       ...BASE,
@@ -111,6 +113,7 @@ describe("generateImageRunware", () => {
     });
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const task = JSON.parse(init.body as string)[0] as Record<string, unknown>;
+    expect(task.negativePrompt).toBeUndefined();
     expect(task.negative_prompt).toBeUndefined();
     expect(task.steps).toBe(6);
     expect(task.CFGScale).toBe(3.5);

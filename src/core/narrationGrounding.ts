@@ -2,6 +2,7 @@
 // Pure module: no I/O, no env, no clock.
 
 import { formatSignedYear } from "./signedYear";
+import { validateVisualBrief } from "./imageGen/promptTemplate";
 
 export type EvidencePack = {
   title: string;
@@ -25,6 +26,7 @@ export type NarrationDraft = {
   description: string;
   hints: CandidateHint[];
   imagePrompt: string;
+  visualBrief?: string;
   negativePrompt: string;
   theme?: string | null;
   category?: string | null;
@@ -109,7 +111,7 @@ export function wordCount(text: string): number {
 }
 
 const GENERIC_CAPITALIZED = new Set([
-  "the","a","an","in","on","at","during","after","before","by","for","from","to","of","and","or","but","with","without","it","this","that","these","those","people","local","residents","witnesses","documentary","photograph","no","visible","photorealistic","historically","accurate","natural","consistent","any","seven","near","grey","eight","nine","ten","one","two","three","four","five","six","first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth","thirteenth","fourteenth","fifteenth","sixteenth","seventeenth","eighteenth","nineteenth","twentieth","century","decade","year","years"
+  "the","a","an","in","on","at","during","after","before","by","for","from","to","of","and","or","but","with","without","it","this","that","these","those","people","local","residents","witnesses","documentary","photograph","no","visible","photorealistic","historically","accurate","natural","consistent","scene","brief","period correct","central","action","any","seven","near","grey","eight","nine","ten","one","two","three","four","five","six","first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth","thirteenth","fourteenth","fifteenth","sixteenth","seventeenth","eighteenth","nineteenth","twentieth","century","decade","year","years"
 ]);
 
 function properNounPhrases(text: string): string[] {
@@ -171,6 +173,11 @@ export function validateNarrationDraft(draft: NarrationDraft, pack: EvidencePack
     validateTextGrounding(hint.content, normalizedEvidence, `hint_${hint.type}_${hint.tier}`, reasons);
   }
   validateTextGrounding(draft.imagePrompt, normalizedEvidence, "image_prompt", reasons);
+  for (const reason of validateVisualBrief(draft.visualBrief)) reasons.push(reason);
+  if (/\b(?:no|none|not|never|without|avoid|avoiding|free|absence|absent)\b/i.test(draft.imagePrompt)) {
+    reasons.push("image_prompt_contains_negation");
+  }
+  if (/["“”‘’`]/.test(draft.imagePrompt)) reasons.push("image_prompt_contains_quoted_string");
   const negative = normalizeEvidenceText(draft.negativePrompt);
   if (!negative) reasons.push("negative_prompt_empty");
   for (const required of ["text", "signage", "logo", "flag", "insignia", "modern objects"]) {
@@ -178,9 +185,6 @@ export function validateNarrationDraft(draft: NarrationDraft, pack: EvidencePack
   }
   const positive = normalizeEvidenceText(draft.imagePrompt);
   if (!positive.includes("documentary photograph")) reasons.push("image_prompt_style_not_documentary");
-  if (positive.includes("readable text") && !positive.includes("no readable text")) {
-    reasons.push("image_prompt_allows_readable_text");
-  }
   const pairs = new Set<string>();
   for (const hint of draft.hints) {
     if (!Number.isInteger(hint.tier) || hint.tier < 1 || hint.tier > 5) reasons.push(`hint_tier_invalid:${hint.tier}`);

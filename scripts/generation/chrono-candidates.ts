@@ -2,7 +2,7 @@
 // Uses free/cheap vision catalog rows; dry-run performs no model calls.
 import { getDbPool } from "@/server/db";
 import { buildChronoAuditMessages, parseChronoAudit, type ChronoFinding } from "@/core/imageChrono";
-import { decideChronoGate, chronoNegativeAppend } from "@/core/chronoGate";
+import { decideChronoGate, chronoPositiveCorrection } from "@/core/chronoGate";
 import { DEFAULT_IMAGE_GEN_MODEL_ID, getImageGenModel } from "@/core/imageGen/registry";
 import { generateImageRunware } from "@/core/imageGen/runware";
 import { storeGeneratedEventImage } from "@/core/imageGen/store";
@@ -68,11 +68,12 @@ async function main() {
       finalDecision = decideChronoGate(all);
       if (!finalDecision.held || regenerations >= 2 || spend > maxCost) break;
       regenerations += 1;
-      const negative = chronoNegativeAppend(row.negative_prompt ?? "", finalDecision.heldCategories);
+      const correction = chronoPositiveCorrection(finalDecision.heldCategories);
+      const negative = row.negative_prompt ?? "";
       if (!entry?.airId || !process.env.RUNWARE_API_KEY) break;
       for (let vi = 0; vi < Math.min(2, variants.length); vi++) {
         const variant = variants[vi];
-        const prompt = `${row.ai_prompt ?? ""}\nRegenerated variant ${variant.variant}: avoid every anachronistic ${finalDecision.heldCategories.join(" and ")} element.`;
+        const prompt = `${row.ai_prompt ?? ""}\nRegenerated variant ${variant.variant}: ${correction}`;
         const generated = await generateImageRunware({ apiKey: process.env.RUNWARE_API_KEY, model: entry.airId, prompt, negativePrompt: negative, width: entry.defaultSize.width, height: entry.defaultSize.height });
         const logId = variant.id ?? `regen-${Date.now()}-${vi}`;
         const stored = await storeGeneratedEventImage({ scopeId: row.id, imageId: `${logId}-r${regenerations}`, providerUrl: generated.imageUrl });
