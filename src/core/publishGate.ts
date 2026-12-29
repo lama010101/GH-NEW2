@@ -22,6 +22,7 @@ export type PublishGateInput = {
   chronoClean: boolean;
   imageHeld: boolean;
   hints: readonly CandidateHint[];
+  eventYear: number;
   verification: BlindVerificationSummary | null;
 };
 
@@ -43,6 +44,16 @@ export function evaluatePublishGate(input: PublishGateInput): PublishGateResult 
   if (!input.chronoClean) reasons.push("chrono_not_clean");
   const hintPairs = new Set(input.hints.map((h) => `${h.type}:${h.tier}`));
   if (input.hints.length !== 10 || hintPairs.size !== 10) reasons.push(`hints_${input.hints.length}_not_exactly_10`);
+  // Tiers 1/3 are century/decade ranges, so only tiers 2/4/5 can give the exact year away.
+  const ownYear = new RegExp(`(?<![\\p{L}\\d])${Math.abs(input.eventYear)}(?![\\p{L}\\d])`, "u");
+  for (const hint of input.hints) {
+    if (hint.type !== "when" || hint.tier === 1 || hint.tier === 3) continue;
+    if (ownYear.test(hint.content)) reasons.push(`hint_when_${hint.tier}_contains_event_year`);
+    const years = hint.metadata?.years;
+    if ((hint.tier === 2 || hint.tier === 4) && !(typeof years === "number" && Number.isInteger(years) && years >= 1)) {
+      reasons.push(`hint_when_${hint.tier}_missing_years`);
+    }
+  }
   let reliability: number | null = null;
   let needsRecheck: boolean | null = null;
   if (!input.verification) {

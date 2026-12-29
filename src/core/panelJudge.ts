@@ -2,6 +2,7 @@
 // No I/O: quote existence is mechanical and judges never self-certify quotes.
 
 import { normalizeEvidenceText, quoteExistsInEvidence, type CandidateHint } from "./narrationGrounding";
+import { isCodeAnchor } from "./whenReferenceAnchors";
 
 export type PanelClaim = { id: string; text: string; kind: "description" | "hint" | "control" };
 export type PanelVerdictRow = { claim_id: string; supported: boolean; quote: string };
@@ -19,7 +20,8 @@ export function claimsFromNarration(description: string, hints: readonly Candida
   const out: PanelClaim[] = [];
   const sentences = description.split(/(?<=[.!?])\s+/u).map((s) => s.trim()).filter((s) => s.length > 0);
   sentences.forEach((text, i) => out.push({ id: `d${i + 1}`, text, kind: "description" }));
-  for (const hint of hints) out.push({ id: `h-${hint.type}-${hint.tier}`, text: hint.content, kind: "hint" });
+  // Code-built reference clues are not evidence claims about this event.
+  for (const hint of hints.filter((h) => !isCodeAnchor(h))) out.push({ id: `h-${hint.type}-${hint.tier}`, text: hint.content, kind: "hint" });
   return out;
 }
 
