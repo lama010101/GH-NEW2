@@ -165,6 +165,15 @@ function spelledYearRe(flags = "gi"): RegExp {
   return new RegExp(`\\b${YEAR_PREFIX_SRC}[-\\s]+${YEAR_COMPONENT_SRC}\\b`, flags);
 }
 
+/** True when the text spells a year in words (B5, plus the "two thousand and five" form). */
+export function containsSpelledYear(text: string): boolean {
+  const thousands = new RegExp(
+    `\\btwo[-\\s]thousand(?:[-\\s]and)?[-\\s](?:${YEAR_TENS_SRC}(?:[-\\s]${YEAR_ONES_SRC})?|${YEAR_TEENS_SRC}|${YEAR_ONES_SRC}(?![-\\s]hundred))\\b`,
+    "i"
+  );
+  return spelledYearRe("i").test(text) || thousands.test(text);
+}
+
 /** R2 generic year-like tokens — 4-digit 1000-2099, decades, digit centuries. */
 const YEAR_LIKE_SRC = String.raw`\b(?:1\d{3}|20\d{2})\b|\b\d{3,4}0s\b|\b\d{1,2}(?:st|nd|rd|th)[- ]century\b`;
 
