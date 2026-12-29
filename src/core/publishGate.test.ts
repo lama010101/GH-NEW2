@@ -44,6 +44,14 @@ describe("publishGate", () => {
       expect(result.reasons).toContain("hint_when_5_contains_event_year");
     }
   });
+  it("blocks a When clue that spells a year in words", () => {
+    for (const content of ["banners for nineteen sixty-nine", "a two thousand and five calendar"]) {
+      const bad = hints.map((h) => (h.type === "when" && h.tier === 5 ? { ...h, content } : h));
+      expect(evaluatePublishGate({ ...base, hints: bad }).reasons).toContain("hint_when_5_contains_spelled_year");
+    }
+    const fine = hints.map((h) => (h.type === "when" && h.tier === 5 ? { ...h, content: "two thousand people in wool coats" } : h));
+    expect(evaluatePublishGate({ ...base, hints: fine }).wouldPublish).toBe(true);
+  });
   it("builds signed-year slugs", () => {
     expect(eventSlugFor("Moon landing", 1969)).toBe("moon-landing-1969");
     expect(eventSlugFor("Assassination of Julius Caesar", -44)).toBe("assassination-of-julius-caesar-minus44");
