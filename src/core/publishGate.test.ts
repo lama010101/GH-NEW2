@@ -49,6 +49,8 @@ describe("publishGate", () => {
       const bad = hints.map((h) => (h.type === "when" && h.tier === 5 ? { ...h, content } : h));
       expect(evaluatePublishGate({ ...base, hints: bad }).reasons).toContain("hint_when_5_contains_spelled_year");
     }
+    const millennium = hints.map((h) => (h.type === "when" && h.tier === 5 ? { ...h, content: "around two thousand" } : h));
+    expect(evaluatePublishGate({ ...base, eventYear: 2000, hints: millennium }).reasons).toContain("hint_when_5_contains_spelled_year");
     const fine = hints.map((h) => (h.type === "when" && h.tier === 5 ? { ...h, content: "two thousand people in wool coats" } : h));
     expect(evaluatePublishGate({ ...base, hints: fine }).wouldPublish).toBe(true);
   });

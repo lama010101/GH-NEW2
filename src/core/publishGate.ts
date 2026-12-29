@@ -51,7 +51,8 @@ export function evaluatePublishGate(input: PublishGateInput): PublishGateResult 
     if (hint.type !== "when" || hint.tier === 1 || hint.tier === 3) continue;
     if (ownYear.test(hint.content)) reasons.push(`hint_when_${hint.tier}_contains_event_year`);
     // Model clues must not state a year at all, so any year written in words blocks.
-    if (containsSpelledYear(hint.content)) reasons.push(`hint_when_${hint.tier}_contains_spelled_year`);
+    const bareTwoThousand = Math.abs(input.eventYear) === 2000 && /\btwo[-\s]thousand\b/i.test(hint.content);
+    if (bareTwoThousand || containsSpelledYear(hint.content)) reasons.push(`hint_when_${hint.tier}_contains_spelled_year`);
     const years = hint.metadata?.years;
     if ((hint.tier === 2 || hint.tier === 4) && !(typeof years === "number" && Number.isInteger(years) && years >= 1)) {
       reasons.push(`hint_when_${hint.tier}_missing_years`);
