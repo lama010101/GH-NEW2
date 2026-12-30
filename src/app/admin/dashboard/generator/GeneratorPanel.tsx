@@ -11,6 +11,7 @@ import {
   buildGeneratorPrompt,
   buildGeneratorNegativePrompt,
 } from "@/core/imageGen/promptTemplate";
+import { UploadCell } from "./UploadCell";
 import { acceptGeneratedImage, rejectGeneratedImage } from "./actions";
 import type { NeedsNewImageRow } from "./needsNewImageQuery";
 
@@ -46,10 +47,12 @@ export function GeneratorPanel({
   models,
   holds,
   needsNewImage,
+  textProvenIds,
 }: {
   models: PanelModel[];
   holds: HeldRow[];
   needsNewImage: NeedsNewImageRow[];
+  textProvenIds: string[];
 }) {
   const enabledModels = models.filter((m) => m.enabled);
   const [modelId, setModelId] = useState(enabledModels[0]?.id ?? "");
@@ -389,6 +392,7 @@ export function GeneratorPanel({
               <th>Event ID</th>
               <th>Reason</th>
               <th>Retired</th>
+              <th>New image</th>
             </tr>
           </thead>
           <tbody>
@@ -427,6 +431,12 @@ export function GeneratorPanel({
                   >
                     {row.retired ? "retired" : "in play"}
                   </span>
+                </td>
+                <td data-label="New image">
+                  {!textProvenIds.includes(row.event_id) && (
+                    <div className="ops-chip ops-chip-bad">text not proven: skip</div>
+                  )}
+                  <UploadCell eventId={row.event_id} retired={row.retired} />
                 </td>
               </tr>
             ))}

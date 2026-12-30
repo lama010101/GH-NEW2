@@ -83,6 +83,7 @@ export async function getAdminSpendToday(
     `SELECT COALESCE(SUM(cost_usd), 0)::float8 AS spend, COUNT(*)::int AS n
      FROM image_generation_log
      WHERE admin_user_id = $1
+       AND provider <> 'manual'
        AND created_at >= $2::date
        AND created_at < ($2::date + interval '1 day')`,
     [adminUserId, utcDate]

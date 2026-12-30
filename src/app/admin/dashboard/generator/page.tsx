@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/core/adminAuth";
 import { getDbPool } from "@/server/db";
 import { IMAGE_GEN_REGISTRY } from "@/core/imageGen/registry";
+import { RELIABILITY_PLAY_MIN } from "@/core/eventReliability";
 import { CandidateTable, type CandidateRow } from "./CandidateTable";
 import { CANDIDATE_STATUSES, statusChipClass } from "./formatCandidates";
 import { GeneratorPanel, type HeldRow } from "./GeneratorPanel";
@@ -116,6 +117,15 @@ export default async function GeneratorCandidatesPage({
     needsNewImage = [];
   }
 
+  const provenRes = await pool.query<{ event_id: string }>(
+    `SELECT event_id FROM public.event_reliability WHERE reliability >= $1`,
+    [RELIABILITY_PLAY_MIN]
+  );
+  const flaggedIds = new Set(needsNewImage.map((r) => r.event_id));
+  const textProvenIds = provenRes.rows
+    .map((r) => r.event_id)
+    .filter((id) => flaggedIds.has(id));
+
   const rows = rowsRes.rows;
   const total = countRes.rows[0]?.total ?? 0;
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -177,6 +187,7 @@ export default async function GeneratorCandidatesPage({
         models={models}
         holds={holds}
         needsNewImage={needsNewImage}
+        textProvenIds={textProvenIds}
       />
 
       <CandidateTable rows={rows} />
