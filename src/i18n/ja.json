@@ -582,6 +582,8 @@
     "hint_label_default": "ヒント",
     "tier_n": "ティア {n}",
     "historical_event": "歴史イベント",
+    "period_scene": "時代の一場面",
+    "period_scene_hint": "有名な出来事ではありません。場所と年を当てよう",
     "zoom_in": "ズームイン",
     "zoom_out": "ズームアウト",
     "location_set": "位置設定済み ✓",

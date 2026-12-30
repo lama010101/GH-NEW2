@@ -582,6 +582,8 @@
     "hint_label_default": "Pista",
     "tier_n": "Nivel {n}",
     "historical_event": "Evento histórico",
+    "period_scene": "Escena de época",
+    "period_scene_hint": "Sin evento famoso: adivina el lugar y el año",
     "zoom_in": "Acercar",
     "zoom_out": "Alejar",
     "location_set": "Ubicación definida ✓",

@@ -39,6 +39,7 @@ describe("fetchRandomEventsForSession cleared pool", () => {
     expect(events.map((e) => e.id)).toEqual(["c1", "c2", "c3"]);
     expect(draws).toHaveLength(1);
     expect(draws[0].params).toContain(RELIABILITY_PLAY_MIN);
+    expect(draws[0].sql).toContain("e.event_kind = 'scene'");
   });
 
   it("tops up only the shortfall, without duplicates, keeping the filters", async () => {

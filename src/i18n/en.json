@@ -584,6 +584,8 @@
     "hint_label_default": "Hint",
     "tier_n": "Tier {n}",
     "historical_event": "Historical event",
+    "period_scene": "Period scene",
+    "period_scene_hint": "No famous event here: guess the place and year",
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out",
     "location_set": "Location set ✓",

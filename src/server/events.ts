@@ -80,7 +80,7 @@ export async function fetchEventsWithDetails(options: {
 
   if (minReliability !== undefined) {
     whereClauses.push(
-      `EXISTS (SELECT 1 FROM event_reliability r WHERE r.event_id = e.id AND r.reliability >= $${paramIndex})`
+      `(e.event_kind = 'scene' OR EXISTS (SELECT 1 FROM event_reliability r WHERE r.event_id = e.id AND r.reliability >= $${paramIndex}))`
     );
     params.push(minReliability);
     paramIndex++;
@@ -252,7 +252,8 @@ export async function fetchEventById(eventId: string, executor: DbExecutor = dbP
 /**
  * Fetch random events for a game session with repeat protection.
  *
- * Cleared events (reliability >= RELIABILITY_PLAY_MIN) are drawn first. Only
+ * Cleared events (reliability >= RELIABILITY_PLAY_MIN) and approved period
+ * scenes are drawn first. Only
  * when the filters leave fewer than `count` of them is the shortfall filled
  * from the other eligible events, so a narrow filter still yields a session.
  */

@@ -582,6 +582,8 @@
     "hint_label_default": "Tip",
     "tier_n": "Niveau {n}",
     "historical_event": "Historisch event",
+    "period_scene": "Tijdsbeeld",
+    "period_scene_hint": "Geen bekende gebeurtenis: raad de plaats en het jaar",
     "zoom_in": "Inzoomen",
     "zoom_out": "Uitzoomen",
     "location_set": "Locatie ingesteld ✓",

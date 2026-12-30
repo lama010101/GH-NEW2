@@ -582,6 +582,8 @@
     "hint_label_default": "Indizio",
     "tier_n": "Livello {n}",
     "historical_event": "Evento storico",
+    "period_scene": "Scena d’epoca",
+    "period_scene_hint": "Nessun evento famoso: indovina luogo e anno",
     "zoom_in": "Ingrandisci",
     "zoom_out": "Riduci",
     "location_set": "Posizione impostata ✓",

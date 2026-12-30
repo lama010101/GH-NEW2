@@ -17,6 +17,7 @@ import NotificationBell from "@/components/NotificationBell";
 import TopBar from "@/components/layout/TopBar";
 import { NavModal } from "@/components/NavModal";
 import { AiContentNotice } from "@/components/AiContentNotice";
+import { SceneTag } from "@/components/SceneTag";
 import { supabaseBrowser, readSession } from "@/core/supabaseBrowser";
 import { forceClearAuthStorage, updateCachedDisplayName, updateCachedAvatarUrl } from "@/core/identity";
 import { computeTimeRemaining } from "@/core/competeUtils";
@@ -720,6 +721,9 @@ export default function PracticeGamePage() {
       )}
       <div className={pageStyles.pageContent}>
         <div className="shell-grid">
+          {snapshot.status === "ROUND_ACTIVE" && (
+            <SceneTag eventId={snapshot.rounds?.[snapshot.currentRoundIndex]?.eventId} />
+          )}
           {snapshot.status === "ROUND_ACTIVE" ? (
             <RoundActiveSection
               snapshot={snapshot}
