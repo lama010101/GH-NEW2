@@ -29,5 +29,6 @@ JOIN public.events e ON e.id = f.event_id
 WHERE p.image_id = f.image_id
   AND f.flagged
   AND f.anachronism_key = 'claude-review-1229'
-ORDER BY (e.retired_at IS NULL) DESC, lower(e.title) ASC NULLS LAST, e.id ASC, f.id ASC
+ORDER BY CASE WHEN f.severity = 'major' THEN 0 WHEN f.severity = 'minor' THEN 2 ELSE 1 END,
+  (e.retired_at IS NULL) DESC, lower(e.title) ASC NULLS LAST, e.id ASC, f.id ASC
 `;

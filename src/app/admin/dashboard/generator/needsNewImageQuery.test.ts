@@ -31,7 +31,8 @@ function fixtureDb() {
       image_id text NOT NULL,
       flagged boolean NOT NULL,
       anachronism_text text,
-      anachronism_key text NOT NULL
+      anachronism_key text NOT NULL,
+      severity text
     );
   `);
   return db;
@@ -121,5 +122,23 @@ describe("needs-new-image list query", () => {
       EVENT_RETIRED,
     ]);
     expect(rows.map((row) => row.retired)).toEqual([false, true]);
+  });
+
+  it("lists major defects before ungraded and minor ones", () => {
+    const db = fixtureDb();
+    seedEventsAndImages(db);
+    db.public.none(`
+      INSERT INTO ai_image_chrono_flags
+        (id, event_id, image_id, flagged, anachronism_text, anachronism_key, severity)
+      VALUES
+        ('${FLAG_1}', '${EVENT_ACTIVE}', '${IMAGE_PRIMARY}', true,
+         'minor one', 'claude-review-1229', 'minor'),
+        ('00000000-0000-0000-0000-0000000000f9', '${EVENT_ACTIVE}', '${IMAGE_PRIMARY}', true,
+         'major one', 'claude-review-1229', 'major')
+    `);
+
+    const rows = db.public.many(NEEDS_NEW_IMAGE_SQL);
+
+    expect(rows.map((r) => r.reason)).toEqual(["major one", "minor one"]);
   });
 });
