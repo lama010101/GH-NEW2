@@ -3,6 +3,7 @@ import { dbPool } from "./db";
 import type { Pool } from "pg";
 import type { EventRecord } from "@/core/types";
 import { imageUrlEligibleSql } from "@/core/mediaHost";
+import { RELIABILITY_PLAY_MIN } from "@/core/eventReliability";
 
 type DbExecutor = Pick<Pool, "query">;
 
@@ -35,8 +36,9 @@ export async function fetchEventsWithDetails(options: {
   minYear?: number;
   maxYear?: number;
   regions?: string[];
+  minReliability?: number;
 } = {}, executor: DbExecutor = dbPool): Promise<EventRecord[]> {
-  const { limit = 10, excludeIds = [], minYear, maxYear, regions } = options;
+  const { limit = 10, excludeIds = [], minYear, maxYear, regions, minReliability } = options;
 
   const whereClauses: string[] = [
     "e.status = 'validated'",
@@ -75,6 +77,14 @@ export async function fetchEventsWithDetails(options: {
   whereClauses.push(`l.continent = ANY($${paramIndex}::text[])`);
   params.push([...effectiveRegions]);
   paramIndex++;
+
+  if (minReliability !== undefined) {
+    whereClauses.push(
+      `EXISTS (SELECT 1 FROM event_reliability r WHERE r.event_id = e.id AND r.reliability >= $${paramIndex})`
+    );
+    params.push(minReliability);
+    paramIndex++;
+  }
 
   const whereClause = whereClauses.join(" AND ");
 
@@ -240,7 +250,11 @@ export async function fetchEventById(eventId: string, executor: DbExecutor = dbP
 }
 
 /**
- * Fetch random events for a game session with repeat protection
+ * Fetch random events for a game session with repeat protection.
+ *
+ * Cleared events (reliability >= RELIABILITY_PLAY_MIN) are drawn first. Only
+ * when the filters leave fewer than `count` of them is the shortfall filled
+ * from the other eligible events, so a narrow filter still yields a session.
  */
 export async function fetchRandomEventsForSession(
   count: number,
@@ -251,13 +265,30 @@ export async function fetchRandomEventsForSession(
     regions?: string[];
   } = {}
 ): Promise<EventRecord[]> {
-  return fetchEventsWithDetails({
+  const { excludeEventIds = [], minYear, maxYear, regions } = options;
+  const filters = { minYear, maxYear, regions };
+
+  const cleared = await fetchEventsWithDetails({
+    ...filters,
     limit: count,
-    excludeIds: options.excludeEventIds,
-    minYear: options.minYear,
-    maxYear: options.maxYear,
-    regions: options.regions
+    excludeIds: excludeEventIds,
+    minReliability: RELIABILITY_PLAY_MIN,
   });
+  if (cleared.length >= count) {
+    return cleared;
+  }
+
+  const topUp = await fetchEventsWithDetails({
+    ...filters,
+    limit: count - cleared.length,
+    excludeIds: [...excludeEventIds, ...cleared.map((event) => event.id)],
+  });
+  console.warn("[events] cleared pool short, topped up", {
+    cleared: cleared.length,
+    toppedUp: topUp.length,
+    ...filters,
+  });
+  return [...cleared, ...topUp];
 }
 
 /**
