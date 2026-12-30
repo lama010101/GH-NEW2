@@ -582,6 +582,8 @@
     "hint_label_default": "提示",
     "tier_n": "第 {n} 级",
     "historical_event": "历史事件",
+    "period_scene": "时代场景",
+    "period_scene_hint": "并非著名事件：猜出地点和年份",
     "zoom_in": "放大",
     "zoom_out": "缩小",
     "location_set": "位置已设定 ✓",

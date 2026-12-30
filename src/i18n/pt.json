@@ -582,6 +582,8 @@
     "hint_label_default": "Dica",
     "tier_n": "Nível {n}",
     "historical_event": "Evento histórico",
+    "period_scene": "Cena de época",
+    "period_scene_hint": "Sem evento famoso: adivinhe o local e o ano",
     "zoom_in": "Aproximar",
     "zoom_out": "Afastar",
     "location_set": "Local definido ✓",

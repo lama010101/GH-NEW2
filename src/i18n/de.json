@@ -582,6 +582,8 @@
     "hint_label_default": "Hinweis",
     "tier_n": "Stufe {n}",
     "historical_event": "Historisches Ereignis",
+    "period_scene": "Szene aus der Zeit",
+    "period_scene_hint": "Kein berühmtes Ereignis: Errate Ort und Jahr",
     "zoom_in": "Vergrößern",
     "zoom_out": "Verkleinern",
     "location_set": "Ort gesetzt ✓",

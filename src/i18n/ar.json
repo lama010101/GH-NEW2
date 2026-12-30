@@ -582,6 +582,8 @@
     "hint_label_default": "تلميح",
     "tier_n": "المستوى {n}",
     "historical_event": "حدث تاريخي",
+    "period_scene": "مشهد من تلك الحقبة",
+    "period_scene_hint": "ليس حدثًا شهيرًا: خمّن المكان والسنة",
     "zoom_in": "تكبير",
     "zoom_out": "تصغير",
     "location_set": "تم تحديد الموقع ✓",

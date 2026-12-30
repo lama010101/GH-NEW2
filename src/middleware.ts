@@ -23,6 +23,7 @@ const PUBLIC_PATHS = ["/", "/login", "/auth/callback", "/help", "/privacy", "/te
 // All other /api/* routes are required to pass the middleware auth check.
 const PUBLIC_API_ROUTES = [
   "/api/events/metadata",
+  "/api/events/scene",
   "/api/compete/join",
   "/api/compete/create",
   "/api/geocode",

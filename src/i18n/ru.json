@@ -582,6 +582,8 @@
     "hint_label_default": "Подсказка",
     "tier_n": "Уровень {n}",
     "historical_event": "Историческое событие",
+    "period_scene": "Сцена эпохи",
+    "period_scene_hint": "Без известного события: угадайте место и год",
     "zoom_in": "Приблизить",
     "zoom_out": "Отдалить",
     "location_set": "Место установлено ✓",
