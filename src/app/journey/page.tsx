@@ -42,10 +42,10 @@ import { TierPath } from "./_components/TierPath";
 import { GuestConversionModal } from "./_components/GuestConversionModal";
 import { startJourneyStage } from "./_components/journeyStart";
 import {
-  findAnyActivePlaythrough,
   type JourneyProgressRow,
   type JourneyStageRow,
 } from "./_components/journeyStorage";
+import { fetchJourneyResumeState } from "./_components/journeyResume";
 import pageStyles from "./page.module.css";
 
 type DerivedStatus = "locked" | "unlocked" | "completed";
@@ -144,35 +144,41 @@ export default function JourneyPage() {
     };
   }, [playerId, t]);
 
-  // Pending-playthrough marker: a still-playable session flags its card with
-  // a Resume CTA; a session already at SESSION_COMPLETE routes straight into
-  // /practice/{gameId} — the practice page is the single owner of journey
-  // completion and renders the journey result screen there. (The old hand-off
-  // that routed to /journey/{stageId} is gone — that route is a redirect.)
+  // DB-backed pending playthrough: a still-playable session flags its card
+  // with a Resume CTA; a session already at SESSION_COMPLETE routes straight
+  // into /practice/{gameId} — the practice page is the single owner of journey
+  // completion and renders the journey result screen there. The lookup reads
+  // the latest playthrough for the current stage, so it also works in a new
+  // tab with empty sessionStorage.
   useEffect(() => {
-    if (!playerId || markerCheckedRef.current) return;
-    const pending = findAnyActivePlaythrough();
-    if (!pending) return;
+    if (!playerId || stages === null || markerCheckedRef.current) return;
+
+    const stageNumbers = new Map<string, number>();
+    for (const s of stages) stageNumbers.set(s.id, s.stage_number);
+    const completedNumbers = new Set<number>();
+    for (const row of progressRows) {
+      if (row.status !== "completed") continue;
+      const n = stageNumbers.get(row.stage_id);
+      if (typeof n === "number") completedNumbers.add(n);
+    }
+    const currentStage = stages.find((s) => !completedNumbers.has(s.stage_number));
+    if (!currentStage) return;
     markerCheckedRef.current = true;
 
     (async () => {
       try {
-        const res = await fetch(
-          `/api/compete/${pending.gameId}?playerId=${playerId}`,
-          { cache: "no-store" }
-        );
-        if (!res.ok) return;
-        const snap = (await res.json()) as { status?: string };
-        if (snap.status === "SESSION_COMPLETE") {
+        const pending = await fetchJourneyResumeState(playerId, currentStage.id);
+        if (!pending) return;
+        if (pending.sessionStatus === "SESSION_COMPLETE") {
           router.replace(`/practice/${pending.gameId}`);
         } else {
           setPendingStage({ stageId: pending.stageId, gameId: pending.gameId });
         }
       } catch {
-        // Snapshot unreachable — leave the list as-is.
+        // Snapshot or resume lookup unreachable — leave the list as-is.
       }
     })();
-  }, [playerId, router]);
+  }, [playerId, stages, progressRows, router]);
 
   // TopBar stats — the same player_global_stats read home/page.tsx performs;
   // displayName/avatarUrl/initials come from identity (already fetched).

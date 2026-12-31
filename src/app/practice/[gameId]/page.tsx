@@ -23,6 +23,7 @@ import { forceClearAuthStorage, updateCachedDisplayName, updateCachedAvatarUrl }
 import { computeTimeRemaining } from "@/core/competeUtils";
 import { formatSignedYear } from "@/core/signedYear";
 import { PracticeSettingsModal, type PracticeModalSettings } from "@/components/practice/PracticeSettingsModal";
+import { PracticeModeTag } from "@/components/practice/PracticeModeTag";
 import { savePracticeSettings } from "@/components/practice/practiceSettings";
 import {
   completeJourneyAttempt,
@@ -721,6 +722,9 @@ export default function PracticeGamePage() {
       )}
       <div className={pageStyles.pageContent}>
         <div className="shell-grid">
+          {(snapshot.status === "ROUND_ACTIVE" || snapshot.status === "ROUND_COMPLETE") && (
+            <PracticeModeTag gameId={gameId} />
+          )}
           {snapshot.status === "ROUND_ACTIVE" && (
             <SceneTag eventId={snapshot.rounds?.[snapshot.currentRoundIndex]?.eventId} />
           )}

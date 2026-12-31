@@ -201,6 +201,39 @@ export async function startJourneyPlaythrough(
       );
     }
 
+    // Resume rule: the LATEST playthrough for this player+stage decides. If it
+    // is unfinished and still linked to a session, return that session without
+    // creating a second game or incrementing attempts_count. If the latest row
+    // is completed, older unfinished rows are deliberately ignored.
+    const latestPlaythroughResult = await client.query<{
+      id: string;
+      session_id: string | null;
+      completed_at: Date | null;
+      drawn_event_ids: string[];
+    }>(
+      `SELECT id, session_id, completed_at, drawn_event_ids
+       FROM public.journey_playthroughs
+       WHERE player_id = $1 AND stage_id = $2
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [playerId, stageId]
+    );
+    const latestPlaythrough = latestPlaythroughResult.rows[0];
+    if (
+      latestPlaythrough &&
+      latestPlaythrough.completed_at === null &&
+      latestPlaythrough.session_id
+    ) {
+      await client.query("COMMIT");
+      return {
+        gameId: latestPlaythrough.session_id,
+        playthroughId: latestPlaythrough.id,
+        stageId,
+        stageNumber: stage.stage_number,
+        drawnEventIds: latestPlaythrough.drawn_event_ids,
+      };
+    }
+
     // Step 3 — draw the stage's event set via fetchRandomEventsForSession,
     // the same shared draw Compete/Practice/Daily use. Since
     // HJ-BUILD-STAGE100-NOAPPROVAL-001 there is no per-stage content approval

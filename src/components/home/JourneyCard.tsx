@@ -7,7 +7,7 @@
 // non-completed stage. Tier path uses rank-NN.png icons via journeyRules
 // (single source for tier math); badges come from
 // journey_player_progress.best_badge. Resume state comes from
-// findAnyActivePlaythrough() + GET /api/compete/{gameId}.
+// journey_playthroughs + GET /api/compete/{gameId}.
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -21,10 +21,10 @@ import {
   journeyStageIconFile,
 } from '@/core/journeyRules'
 import {
-  findAnyActivePlaythrough,
   type JourneyProgressRow,
   type JourneyStageRow,
 } from '@/app/journey/_components/journeyStorage'
+import { fetchJourneyResumeState } from '@/app/journey/_components/journeyResume'
 import { startJourneyStage } from '@/app/journey/_components/journeyStart'
 import { GuestConversionModal } from '@/app/journey/_components/GuestConversionModal'
 import { useIdentity } from '@/hooks/useIdentity'
@@ -84,41 +84,55 @@ export function JourneyCard({ playerId, onOrderSignal }: JourneyCardProps) {
     return () => { cancelled = true }
   }, [playerId])
 
-  // Active playthrough marker → live round index for the resume block.
+  // DB-backed active playthrough → live round index for the resume block.
+  // The lookup is keyed to the same lowest-non-completed stage the card offers
+  // to start, so a finished latest attempt never resurrects an older one.
   useEffect(() => {
-    if (!playerId) return
-    const pending = findAnyActivePlaythrough()
-    if (!pending) {
+    if (!playerId) {
       setResumeChecked(true)
       return
     }
+    if (stages === null) return
+
+    const stageNumbers = new Map<string, number>()
+    for (const s of stages) stageNumbers.set(s.id, s.stage_number)
+    const completedNumbers = new Set<number>()
+    for (const row of progressRows) {
+      if (row.status !== 'completed') continue
+      const n = stageNumbers.get(row.stage_id)
+      if (typeof n === 'number') completedNumbers.add(n)
+    }
+    const currentStage = stages.find((s) => !completedNumbers.has(s.stage_number))
+    if (!currentStage) {
+      setResume(null)
+      setResumeChecked(true)
+      return
+    }
+
     let cancelled = false
+    setResumeChecked(false)
     ;(async () => {
       try {
-        const res = await fetch(`/api/compete/${pending.gameId}?playerId=${playerId}`, { cache: 'no-store' })
-        if (!res.ok) {
-          if (!cancelled) setResumeChecked(true)
-          return
-        }
-        const snap = (await res.json()) as {
-          status?: string
-          currentRoundIndex?: number
-          config?: { totalRounds?: number }
-        }
+        const pending = await fetchJourneyResumeState(playerId, currentStage.id)
         if (cancelled) return
-        if (snap.status !== 'SESSION_COMPLETE') {
-          const roundIndex = typeof snap.currentRoundIndex === 'number' ? snap.currentRoundIndex : 0
-          const totalRounds = typeof snap.config?.totalRounds === 'number' ? snap.config.totalRounds : 0
-          setResume({ stageId: pending.stageId, gameId: pending.gameId, roundIndex, totalRounds })
+        if (pending && pending.sessionStatus !== 'SESSION_COMPLETE') {
+          setResume({
+            stageId: pending.stageId,
+            gameId: pending.gameId,
+            roundIndex: pending.roundIndex,
+            totalRounds: pending.totalRounds,
+          })
+        } else {
+          setResume(null)
         }
-        setResumeChecked(true)
       } catch {
-        // Snapshot unreachable — the card renders without the resume block.
+        if (!cancelled) setResume(null)
+      } finally {
         if (!cancelled) setResumeChecked(true)
       }
     })()
     return () => { cancelled = true }
-  }, [playerId])
+  }, [playerId, stages, progressRows])
 
   // Order signal for useHomeCardOrder: settled once the stages fetch finished
   // (loaded or failed) AND the resume verification finished (including the
@@ -164,10 +178,10 @@ export function JourneyCard({ playerId, onOrderSignal }: JourneyCardProps) {
     ? nextStageRow.theme ?? tGame(journeyStageEraKey(nextStageRow.stage_number, currentYear))
     : null
 
-  const cta = isNew
-    ? t('home.journey_start')
-    : resume
-      ? t('journey.resume_attempt')
+  const cta = resume
+    ? t('journey.resume_attempt')
+    : isNew
+      ? t('home.journey_start')
       : nextStageRow
         ? t('journey.result_play_stage', { number: nextStageRow.stage_number })
         : t('home.journey_view')
@@ -283,7 +297,7 @@ export function JourneyCard({ playerId, onOrderSignal }: JourneyCardProps) {
 
       {!loadFailed && (nextStageRow || allDone) && (
         <div className={styles.ctaRow}>
-          <button type="button" className={styles.cta} onClick={openStage} disabled={starting}>
+          <button type="button" className={styles.cta} onClick={openStage} disabled={starting || !resumeChecked}>
             {starting ? t('common.loading') : (<><Play size={16} strokeWidth={2.5} /> {cta}</>)}
           </button>
         </div>
