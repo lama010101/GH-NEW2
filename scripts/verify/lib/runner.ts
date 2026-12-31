@@ -479,20 +479,6 @@ async function dailyCallsMade(pool: Pool): Promise<number> {
   return Number(result.rows[0]?.calls ?? 0);
 }
 
-export async function fetchOpenRouterCredits(apiKey: string): Promise<number | null> {
-  try {
-    const response = await fetch("https://openrouter.ai/api/v1/credits", {
-      headers: { Authorization: `Bearer ${apiKey}`, "X-Title": "GH-verify" },
-    });
-    if (!response.ok) return null;
-    const body = await response.json().catch(() => null);
-    const value = body && typeof body === "object" ? (body as { data?: { total_credits?: unknown } }).data?.total_credits : null;
-    return typeof value === "number" ? value : null;
-  } catch {
-    return null;
-  }
-}
-
 type EventCandidateRow = VerifySelectionCandidate & {
   title: string;
   description: string | null;
@@ -605,7 +591,7 @@ export async function runEventsMode(input: {
 
   const models = await selectLiveVerifyModels(input.apiKey);
   await storeChosenModels(input.pool, models);
-  const credits = await fetchOpenRouterCredits(input.apiKey);
+  const credits = null; // direct providers: no OpenRouter credit tier
   const runCapCalls = Number(settings.verify_run_cap_calls ?? 60);
   const configuredDailyCap = Number(settings.verify_daily_cap_calls ?? 300);
   const dailyCapCalls = effectiveDailyCapCalls(configuredDailyCap, credits);

@@ -39,6 +39,7 @@ function redact(value: string): string {
     .replace(/eyJ[A-Za-z0-9_-]{10,}/g, "[redacted]")
     .replace(/sk-or-[A-Za-z0-9-]+/g, "[redacted]")
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+    .replace(/gsk_[0-9A-Za-z]{20,}/g, "[redacted]")
     .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
     .replace(/token=[^&\s]+/gi, "token=[redacted]")
     .replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted]");
@@ -69,8 +70,8 @@ function validClaim(row: unknown, index: number): VerifyClaim {
 async function main(): Promise<void> {
   const flags = parseArgs(process.argv.slice(2));
   loadEnv(flags);
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) throw new Error("missing_env_OPENROUTER_API_KEY");
+  // Verification runs on direct free providers only; no OpenRouter key is read.
+  const apiKey = "";
 
   if (flags.has("probe")) {
     const probe = await runProbeMode({ apiKey });

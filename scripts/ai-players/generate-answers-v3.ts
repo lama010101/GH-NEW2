@@ -1,4 +1,5 @@
 import { config } from "dotenv";
+import { directProvider, inlineImages, isDirectProvider, providerKey } from "../../src/core/llmProviders";
 import { createHash } from "crypto";
 import { getDbPool } from "@/server/db";
 import { evaluateRound } from "@/core/rules";
@@ -157,9 +158,10 @@ const BENCHMARK_RUN_ID = parsedArgs.benchmarkRunId ?? null;
 const BENCH_RUN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function main(): Promise<void> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const direct = isDirectProvider(PROVIDER) ? directProvider(PROVIDER) : null;
+  const apiKey = direct ? providerKey(direct) : process.env.OPENROUTER_API_KEY;
   if (!apiKey || apiKey.trim().length === 0) {
-    console.error("OPENROUTER_API_KEY is missing. Set it in the environment or .env.local and rerun.");
+    console.error(`${direct?.keyEnv ?? "OPENROUTER_API_KEY"} is missing. Set it in the environment or .env.local and rerun.`);
     process.exit(1);
     return;
   }
@@ -1295,7 +1297,7 @@ async function callOpenRouter(
     let responseText = "";
     const remainingMs = Math.max(abortMs - (Date.now() - callStartMs), 1);
     try {
-      response = await fetch(OPENROUTER_URL, {
+      response = await fetch(isDirectProvider(PROVIDER) ? directProvider(PROVIDER).url : OPENROUTER_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1303,7 +1305,11 @@ async function callOpenRouter(
           "HTTP-Referer": "https://guess-history.com",
           "X-Title": "Guess-History AI Players",
         },
-        body: JSON.stringify(requestBody),
+        body: JSON.stringify(
+          isDirectProvider(PROVIDER)
+            ? { ...requestBody, messages: await inlineImages(messages, fetch, AbortSignal.timeout(remainingMs)) }
+            : requestBody
+        ),
         signal: AbortSignal.timeout(remainingMs),
       });
       responseText = await response.text();
