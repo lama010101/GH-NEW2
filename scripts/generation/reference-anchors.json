@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "purpose": "Certified reference anchors. Fresh R1-R5 validation is repeated at runtime before any anchor may seed a hint.",
+  "anchors": [
+    {
+      "qid": "Q87779",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/arminius",
+        "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/teutoburg-forest",
+        "https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/germany-and-low-countries",
+        "https://www.ebsco.com/research-starters/history/battle-teutoburg-forest/"
+      ]
+    },
+    {
+      "qid": "Q173077",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/expansion-islam-600-1200",
+        "https://www.encyclopedia.com/people/history/french-history-biographies/charles-martel",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/merovingian-age",
+        "https://www.ebsco.com/research-starters/military-history-and-science/battle-tours/"
+      ]
+    },
+    {
+      "qid": "Q83224",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-hastings",
+        "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/hastings-battle",
+        "https://www.encyclopedia.com/people/history/british-and-irish-history-biographies/harold",
+        "https://www.ebsco.com/research-starters/history/battle-hastings/"
+      ]
+    },
+    {
+      "qid": "Q233568",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/hattin-battle",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/history-crusades",
+        "https://www.encyclopedia.com/people/history/egyptian-history-biographies/saladin",
+        "https://www.ebsco.com/research-starters/military-history-and-science/battle-hattin/"
+      ]
+    },
+    {
+      "qid": "Q188495",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/agincourt-battle",
+        "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/agincourt-battle",
+        "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/agincourt-battle",
+        "https://www.ebsco.com/research-starters/history/battle-agincourt/"
+      ]
+    },
+    {
+      "qid": "Q178510",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/ottoman-empire-france-and-austria-hungary",
+        "https://www.encyclopedia.com/places/germany-scandinavia-and-central-europe/hungarian-political-geography/mohacs",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austro-ottoman-wars",
+        "https://www.ebsco.com/research-starters/history/battle-mohacs/"
+      ]
+    },
+    {
+      "qid": "Q200855",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/vienna-sieges",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austro-ottoman-wars",
+        "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/john-iii-sobieski-king-poland",
+        "https://www.ebsco.com/research-starters/history/defeat-ottomans-vienna/"
+      ]
+    },
+    {
+      "qid": "Q48314",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/waterloo",
+        "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/waterloo-campaign",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolution-and-napoleonic-wars-1789-1815",
+        "https://www.ebsco.com/research-starters/history/battle-waterloo/"
+      ]
+    },
+    {
+      "qid": "Q134114",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austerlitz-battle",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austerlitz",
+        "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/battle-austerlitz",
+        "https://www.ebsco.com/research-starters/history/battle-austerlitz/"
+      ]
+    },
+    {
+      "qid": "Q203233",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/plassey-battle",
+        "https://www.encyclopedia.com/places/asia/indian-political-geography/plassey",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/seven-years-war-1756-1763-0",
+        "https://www.ebsco.com/research-starters/military-history-and-science/battle-plassey/"
+      ]
+    },
+    {
+      "qid": "Q234188",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/japanese-feudal-wars-sixteenth-century",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/tokugawa-ieyasu",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/toyotomi-hideyoshi",
+        "https://www.ebsco.com/research-starters/military-history-and-science/battle-sekigahara/"
+      ]
+    },
+    {
+      "qid": "Q38789",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/stalingrad-battle",
+        "https://www.encyclopedia.com/social-sciences-and-law/political-science-and-government/military-affairs-nonnaval/battle-stalingrad",
+        "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/stalingrad-battle",
+        "https://www.ebsco.com/research-starters/military-history-and-science/battle-stalingrad/"
+      ]
+    },
+    {
+      "qid": "Q49100",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/politics/dictionaries-thesauruses-pictures-and-press-releases/arab-israel-war-1973-6-october-24-october-1973",
+        "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/yom-kippur-war",
+        "https://www.encyclopedia.com/index%2ephp/humanities/encyclopedias-almanacs-transcripts-and-maps/arab-israel-war-1973",
+        "https://www.ebsco.com/research-starters/history/yom-kippur-war/"
+      ]
+    },
+    {
+      "qid": "Q130754",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/earthquake",
+        "https://www.encyclopedia.com/international/news-and-education-magazines/poverty-and-environmental-hazards",
+        "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/tsunami-0",
+        "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/indian-ocean-tsunami/"
+      ]
+    },
+    {
+      "qid": "Q21707860",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/paris-peace-agreement",
+        "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/paris-treaties",
+        "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/paris-pacts",
+        "https://www.ebsco.com/research-starters/politics-and-government/paris-agreement/"
+      ]
+    },
+    {
+      "qid": "Q37643",
+      "sourceUrls": [
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/gulf-war-1990-1991",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/gulf-war",
+        "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/introduction-gulf-war-1990-1991",
+        "https://www.ebsco.com/research-starters/military-history-and-science/gulf-war/"
+      ]
+    }
+  ]
+}

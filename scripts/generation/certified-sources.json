@@ -1,0 +1,781 @@
+{
+  "allowlist": [
+    {
+      "domain": "encyclopedia.com",
+      "kind": "major_encyclopedia",
+      "publisher": "Encyclopedia.com"
+    },
+    {
+      "domain": "ebsco.com",
+      "kind": "major_reference_encyclopedia",
+      "publisher": "EBSCO Research Starters"
+    },
+    {
+      "domain": "loc.gov",
+      "kind": "national_library",
+      "publisher": "Library of Congress"
+    },
+    {
+      "domain": "archives.gov",
+      "kind": "national_archive",
+      "publisher": "US National Archives"
+    },
+    {
+      "domain": "un.org",
+      "kind": "official_body",
+      "publisher": "United Nations"
+    },
+    {
+      "domain": "nasa.gov",
+      "kind": "government",
+      "publisher": "NASA"
+    },
+    {
+      "domain": "usgs.gov",
+      "kind": "government",
+      "publisher": "US Geological Survey"
+    },
+    {
+      "domain": "noaa.gov",
+      "kind": "government",
+      "publisher": "NOAA"
+    },
+    {
+      "domain": "metmuseum.org",
+      "kind": "museum",
+      "publisher": "The Metropolitan Museum of Art"
+    },
+    {
+      "domain": "si.edu",
+      "kind": "museum",
+      "publisher": "Smithsonian Institution"
+    },
+    {
+      "domain": "bl.uk",
+      "kind": "national_library",
+      "publisher": "British Library"
+    }
+  ],
+  "blocked_domains": [
+    "wikipedia.org",
+    "wikimedia.org",
+    "wikidata.org",
+    "wikia.com",
+    "fandom.com"
+  ],
+  "proposals": {
+    "Q108102583": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/afghanistan-conflict",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/mujahidin",
+      "https://www.encyclopedia.com/history/energy-government-and-defense-magazines/european-unions-response-911-and-its-aftermath",
+      "https://www.ebsco.com/research-starters/military-history-and-science/withdrawal-united-states-troops-afghanistan-2020/",
+      "https://www.ebsco.com/research-starters/ethnic-and-cultural-studies/taliban/"
+    ],
+    "Q111017791": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/mariupol",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/zhdanov",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/ukraine",
+      "https://www.ebsco.com/research-starters/geography-and-cartography/ukraine/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/russo-ukrainian-war/"
+    ],
+    "Q130754": [
+      "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/earthquake",
+      "https://www.encyclopedia.com/international/news-and-education-magazines/poverty-and-environmental-hazards",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/tsunami-0",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/indian-ocean-tsunami/",
+      "https://www.ebsco.com/research-starters/oceanography/indonesian-earthquake-and-tsunami-2018/",
+      "https://www.ebsco.com/research-starters/oceanography/tsunamis-and-earthquakes/"
+    ],
+    "Q130847": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-verdun",
+      "https://www.encyclopedia.com/history/educational-magazines/settling-first-years-western-front",
+      "https://www.encyclopedia.com/history/educational-magazines/henri-philippe-petain",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-verdun/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/attrition-warfare/"
+    ],
+    "Q132568": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-somme",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/somme-battles",
+      "https://www.encyclopedia.com/history/educational-magazines/settling-first-years-western-front",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-somme/"
+    ],
+    "Q133574091": [
+      "https://www.encyclopedia.com/places/asia/myanmar-political-geography/myanmar",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/myanmar-0",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/myanmar"
+    ],
+    "Q134114": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austerlitz-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austerlitz",
+      "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/battle-austerlitz",
+      "https://www.ebsco.com/research-starters/history/battle-austerlitz/",
+      "https://www.ebsco.com/research-starters/history/mikhail-illarionovich-kutuzov/"
+    ],
+    "Q134840": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/verdun-treaty",
+      "https://www.encyclopedia.com/history/modern-europe/treaties-and-alliances/treaty-verdun",
+      "https://www.encyclopedia.com/people/history/french-history-biographies/carolingians",
+      "https://www.ebsco.com/research-starters/history/treaty-verdun/",
+      "https://www.ebsco.com/research-starters/biography/louis-german/",
+      "https://www.ebsco.com/research-starters/biography/charlemagne/"
+    ],
+    "Q134949": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/soviet-finnish-war",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/finnish-russian-war",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/finland-2",
+      "https://www.ebsco.com/research-starters/history/winter-war/",
+      "https://www.ebsco.com/research-starters/history/russo-finnish-war/"
+    ],
+    "Q139808": [
+      "https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/maipu-battle",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/maipu",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/chapter-one-world-events-selected-occurrences-outside-rome",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-chalons/",
+      "https://www.ebsco.com/research-starters/history/campi-catalaunii/",
+      "https://www.ebsco.com/research-starters/history/graupius"
+    ],
+    "Q14689": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/alexander-yaroslavich",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/peipus-lake",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/alexander-nevski-saint",
+      "https://www.ebsco.com/research-starters/history/alexander-nevsky/",
+      "https://www.ebsco.com/research-starters/history/alexander-nevsky-defeats-teutonic-knights/",
+      "https://www.ebsco.com/research-starters/biography/saint-alexander-nevsky/"
+    ],
+    "Q151005": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/leipzig-battle-0",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolutionary-wars-and-napoleonic-wars",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/napoleonic-wars",
+      "https://www.ebsco.com/research-starters/history/battle-leipzig/",
+      "https://www.ebsco.com/research-starters/history/gebhard-leberecht-von-blucher/"
+    ],
+    "Q151187": [
+      "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/potsdam-conference",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/potsdam-conference",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/potsdam-conference",
+      "https://www.ebsco.com/research-starters/history/potsdam-conference/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/analysis-potsdam-agreement/",
+      "https://www.ebsco.com/research-starters/history/soviets-take-control-eastern-europe/"
+    ],
+    "Q151835": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/talcahuano",
+      "https://www.encyclopedia.com/places/latin-america-and-caribbean/south-american-political-geography/concepcion",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/chillan",
+      "https://www.ebsco.com/research-starters/geography-and-cartography/santiago-chile/",
+      "https://www.ebsco.com/research-starters/oceanography/tsunamis-and-earthquakes/"
+    ],
+    "Q152033": [
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/major-earthquakes-1900",
+      "https://www.encyclopedia.com/places/asia/chinese-political-geography/sichuan",
+      "https://www.encyclopedia.com/places/asia/chinese-political-geography/china",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/notable-earthquakes/",
+      "https://www.ebsco.com/research-starters/politics-and-government/ai-weiwei/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2010-yushu-earthquake/"
+    ],
+    "Q152195": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/anti-comintern-pact",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/japan-and-two-world-wars",
+      "https://www.encyclopedia.com/history/educational-magazines/japan-attacks-and-america-goes-war",
+      "https://www.ebsco.com/research-starters/history/germany-and-japan-sign-anti-comintern-pact/",
+      "https://www.ebsco.com/research-starters/history/analysis-armistice-italy/",
+      "https://www.ebsco.com/research-starters/history/nazi-soviet-pact/"
+    ],
+    "Q152925": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/locarno-treaty",
+      "https://www.encyclopedia.com/history/modern-europe/treaties-and-alliances/locarno-pact",
+      "https://www.encyclopedia.com/index%2Ephp/history/encyclopedias-almanacs-transcripts-and-maps/locarno-treaties",
+      "https://www.ebsco.com/research-starters/diplomacy-and-international-relations/germany-attempts-restructure-versailles/",
+      "https://www.ebsco.com/research-starters/history/german-troops-march-rhineland/",
+      "https://www.ebsco.com/research-starters/history/gustav-stresemann/"
+    ],
+    "Q153858": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/tannenberg-battle",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/tannenberg",
+      "https://www.encyclopedia.com/history/educational-magazines/war-east",
+      "https://www.ebsco.com/research-starters/history/battle-tannenberg/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-tannenberg-1914/",
+      "https://www.ebsco.com/research-starters/history/polish-wars-expansion/"
+    ],
+    "Q154255": [
+      "https://www.encyclopedia.com/history/modern-europe/treaties-and-alliances/munich-pact",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/munich-agreement",
+      "https://www.encyclopedia.com/index%2ephp/humanities/dictionaries-thesauruses-pictures-and-press-releases/munich-agreement",
+      "https://www.ebsco.com/research-starters/history/munich-agreement/",
+      "https://www.ebsco.com/research-starters/history/munich-conference/",
+      "https://www.ebsco.com/research-starters/social-sciences-and-humanities/appeasement-diplomatic-policy/"
+    ],
+    "Q154426": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/jena-battle",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/auerstedt",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolution-and-napoleonic-wars-1789-1815",
+      "https://www.ebsco.com/research-starters/history/august-von-gneisenau/",
+      "https://www.ebsco.com/research-starters/history/carl-von-clausewitz/",
+      "https://www.ebsco.com/research-starters/history/karl-von-hardenberg/"
+    ],
+    "Q154940": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/finland-2",
+      "https://www.encyclopedia.com/places/germany-scandinavia-and-central-europe/scandinavian-political-geography/finland",
+      "https://www.encyclopedia.com/international/legal-and-political-magazines/finland",
+      "https://www.ebsco.com/research-starters/history/russo-finnish-war/",
+      "https://www.ebsco.com/research-starters/history/finland-gains-independence/"
+    ],
+    "Q154981": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/danish-german-war",
+      "https://www.encyclopedia.com/places/germany-scandinavia-and-central-europe/german-political-geography/schleswig-holstein",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/1850-1877-world-events-selected-occurrences-outside-united-states",
+      "https://www.ebsco.com/research-starters/history/danish-prussian-war/",
+      "https://www.ebsco.com/research-starters/history/german-wars-unification/",
+      "https://www.ebsco.com/research-starters/history/austria-and-prussias-seven-weeks-war/"
+    ],
+    "Q155796": [
+      "https://www.encyclopedia.com/history/modern-europe/treaties-and-alliances/treaty-rapallo",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/genoa-conference",
+      "https://www.encyclopedia.com/people/social-sciences-and-law/political-science-biographies/walther-rathenau",
+      "https://www.ebsco.com/research-starters/diplomacy-and-international-relations/treaty-rapallo/",
+      "https://www.ebsco.com/research-starters/history/hans-von-seeckt/",
+      "https://www.ebsco.com/research-starters/diplomacy-and-international-relations/starts-with/T/page/1/"
+    ],
+    "Q156681": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/franco-prussian-war",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/military-tactics",
+      "https://www.encyclopedia.com/arts/educational-magazines/war-correspondent",
+      "https://www.ebsco.com/research-starters/history/battle-sedan/",
+      "https://www.ebsco.com/research-starters/history/franco-prussian-war/"
+    ],
+    "Q16470": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/d-day-landing-1944",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/normandy-invasion",
+      "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/normandy-invasion",
+      "https://www.ebsco.com/research-starters/history/d-day/",
+      "https://www.ebsco.com/research-starters/history/invasion-normandy/"
+    ],
+    "Q170682": [
+      "https://www.encyclopedia.com/politics/dictionaries-thesauruses-pictures-and-press-releases/gaza-strip",
+      "https://www.encyclopedia.com/places/asia/west-bank-and-gaza-political-geography/gaza-strip",
+      "https://www.encyclopedia.com/social-sciences/news-wires-white-papers-and-books/palestinians",
+      "https://www.ebsco.com/research-starters/history/gaza-strip/",
+      "https://www.ebsco.com/research-starters/diplomacy-and-international-relations/israel-and-palestinians-overview/",
+      "https://www.ebsco.com/research-starters/ethnic-and-cultural-studies/hamas/"
+    ],
+    "Q173077": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/expansion-islam-600-1200",
+      "https://www.encyclopedia.com/people/history/french-history-biographies/charles-martel",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/merovingian-age",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-tours/",
+      "https://www.ebsco.com/research-starters/biography/charles-martel/",
+      "https://www.ebsco.com/research-starters/history/frankish-moorish-wars/"
+    ],
+    "Q178510": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/ottoman-empire-france-and-austria-hungary",
+      "https://www.encyclopedia.com/places/germany-scandinavia-and-central-europe/hungarian-political-geography/mohacs",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austro-ottoman-wars",
+      "https://www.ebsco.com/research-starters/history/battle-mohacs/",
+      "https://www.ebsco.com/research-starters/history/hungarian-turkish-wars/",
+      "https://www.ebsco.com/research-starters/history/hungarian-civil-wars/"
+    ],
+    "Q180897": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/tordesillas-treaty",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/treaty-tordesillas",
+      "https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/tordesillas-treaty-1494",
+      "https://www.ebsco.com/research-starters/history/treaty-tordesillas/",
+      "https://www.ebsco.com/research-starters/history/portuguese-colonial-wars/",
+      "https://www.ebsco.com/research-starters/history/john-ii/"
+    ],
+    "Q184320": [
+      "https://www.encyclopedia.com/index%2Ephp/humanities/dictionaries-thesauruses-pictures-and-press-releases/battle-borodino",
+      "https://www.encyclopedia.com/history/modern-europe/russian-soviet-and-cis-history/battle-borodino",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/borodino",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-borodino/",
+      "https://www.ebsco.com/research-starters/history/napoleon-invades-russia/",
+      "https://www.ebsco.com/research-starters/history/mikhail-illarionovich-kutuzov/"
+    ],
+    "Q186444": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/non-proliferation-nuclear-weapons-treaty",
+      "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/nuclear-non-proliferation-treaty",
+      "https://www.encyclopedia.com/law/encyclopedias-almanacs-transcripts-and-maps/nuclear-nonproliferation-treaty",
+      "https://www.ebsco.com/research-starters/military-history-and-science/nuclear-non-proliferation-treaty-goes-effect/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/nuclear-proliferation-overview/"
+    ],
+    "Q188495": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/agincourt-battle",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/agincourt-battle",
+      "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/agincourt-battle",
+      "https://www.ebsco.com/research-starters/history/battle-agincourt/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/military-organization/"
+    ],
+    "Q188925": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/khalkin-gol-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/zhukov-georgy-1896-1974",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/world-war-ii",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-khalkin-gol/",
+      "https://www.ebsco.com/research-starters/history/georgy-zhukov/",
+      "https://www.ebsco.com/research-starters/history/russo-japanese-war/"
+    ],
+    "Q190712": [
+      "https://www.encyclopedia.com/history/educational-magazines/settling-first-years-western-front",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-marne",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/marne-battles",
+      "https://www.ebsco.com/research-starters/military-history-and-science/first-battle-marne/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-marne/",
+      "https://www.ebsco.com/research-starters/history/joseph-jacques-cesaire-joffre/"
+    ],
+    "Q191293": [
+      "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/earthquake",
+      "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/seismology",
+      "https://www.encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/earthquake-engineering",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/deadliest-earthquake-record-shaanxi-province-china/",
+      "https://www.ebsco.com/research-starters/history/earthquake-china-kills-thousands/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/notable-earthquakes/"
+    ],
+    "Q192473": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/invasions-rome-4th-and-5th-centuries-ce",
+      "https://www.encyclopedia.com/history/ancient-greece-and-rome/ancient-history-late-roman-and-byzantine/visigoths",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/valens",
+      "https://www.ebsco.com/research-starters/history/battle-adrianople/",
+      "https://www.ebsco.com/research-starters/history/wars-roman-empire/",
+      "https://www.ebsco.com/research-starters/history/valens/"
+    ],
+    "Q200032": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/manzikert",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/arslan-alp",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/origins-crusades",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-manzikert/",
+      "https://www.ebsco.com/research-starters/history/byzantine-seljuk-wars/",
+      "https://www.ebsco.com/research-starters/biography/alp-arslan/"
+    ],
+    "Q200855": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/vienna-sieges",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austro-ottoman-wars",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/john-iii-sobieski-king-poland",
+      "https://www.ebsco.com/research-starters/history/defeat-ottomans-vienna/",
+      "https://www.ebsco.com/research-starters/history/siege-vienna/",
+      "https://www.ebsco.com/research-starters/history/john-iii-sobieski/"
+    ],
+    "Q201692": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/poitiers-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/hundred-years-war-1337-1453",
+      "https://www.encyclopedia.com/social-sciences-and-law/political-science-and-government/military-affairs-nonnaval/combat",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-poitiers/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-tours/",
+      "https://www.ebsco.com/research-starters/biography/charles-martel/"
+    ],
+    "Q203225": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/stamford-bridge-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/viking-raids-and-norman-conquests-8th-11th-centuries",
+      "https://www.encyclopedia.com/people/history/british-and-irish-history-biographies/harold",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-stamford-bridge/",
+      "https://www.ebsco.com/research-starters/biography/harold-ii/",
+      "https://www.ebsco.com/research-starters/history/british-dynastic-wars/"
+    ],
+    "Q203233": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/plassey-battle",
+      "https://www.encyclopedia.com/places/asia/indian-political-geography/plassey",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/seven-years-war-1756-1763-0",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-plassey/",
+      "https://www.ebsco.com/research-starters/history/robert-clive/",
+      "https://www.ebsco.com/research-starters/history/carnatic-wars/"
+    ],
+    "Q208529": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/dunkirk",
+      "https://www.encyclopedia.com/history/educational-magazines/beginning-war-europe",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/dunkirk-0",
+      "https://www.ebsco.com/research-starters/military-history-and-science/evacuation-dunkirk/",
+      "https://www.ebsco.com/research-starters/religion-and-philosophy/churchill-addresses-british-after-dunkirk/",
+      "https://www.ebsco.com/research-starters/history/world-war-ii-european-theater/"
+    ],
+    "Q209387": [
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/empires-timurid",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/beyazid-i",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/empire-ottoman",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-ankara/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/ottoman-armies/",
+      "https://www.ebsco.com/research-starters/history/turkish-wars-european-expansion/"
+    ],
+    "Q210137": [
+      "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/earthquake",
+      "https://www.encyclopedia.com/environment/energy-government-and-defense-magazines/ecological-land-mines",
+      "https://www.encyclopedia.com/places/asia/pakistan-and-bangladesh-political-geography/pakistan",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/kashmir-earthquake-2005/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/notable-earthquakes/",
+      "https://www.ebsco.com/research-starters/geography-and-cartography/pakistan/"
+    ],
+    "Q210354": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/kulikovo-field-battle",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/kulikovo-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/donskoy-dmitry-ivanovich",
+      "https://www.ebsco.com/research-starters/history/battle-kulikovo/",
+      "https://www.ebsco.com/research-starters/history/golden-horde/",
+      "https://www.ebsco.com/research-starters/history/feast-st-sergius-radonezh/"
+    ],
+    "Q212220": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/rise-and-fall-ottoman-empire-fourteenth-seventeenth-centuries",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/nikopol-town-bulgaria",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/politics-law-and-military-chronology-8",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-nicopolis/",
+      "https://www.ebsco.com/research-starters/history/hungarian-turkish-wars/",
+      "https://www.ebsco.com/research-starters/history/turkish-wars-european-expansion/"
+    ],
+    "Q214866": [
+      "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/earthquake",
+      "https://www.encyclopedia.com/places/asia/japanese-political-geography/kobe",
+      "https://www.encyclopedia.com/social-sciences-and-law/economics-business-and-labor/businesses-and-occupations/hankyu-corp",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/kobe-earthquake/",
+      "https://www.ebsco.com/research-starters/history/opening-worlds-largest-suspension-bridge/"
+    ],
+    "Q21707860": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/paris-peace-agreement",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/paris-treaties",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/paris-pacts",
+      "https://www.ebsco.com/research-starters/politics-and-government/paris-agreement/"
+    ],
+    "Q217398": [
+      "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/berne-convention",
+      "https://www.encyclopedia.com/social-sciences-and-law/law/law/international-copyright",
+      "https://www.encyclopedia.com/social-sciences-and-law/political-science-and-government/united-nations/world-intellectual-property",
+      "https://www.ebsco.com/research-starters/law/copyright-law/",
+      "https://www.ebsco.com/research-starters/business-and-management/copyrights/",
+      "https://www.ebsco.com/research-starters/film/nosferatu-found-have-violated-dracula-copyright/"
+    ],
+    "Q219230": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/japan-and-two-world-wars",
+      "https://www.encyclopedia.com/people/history/chinese-and-taiwanese-history-biographies/chiang-kai-shek",
+      "https://www.encyclopedia.com/people/history/japanese-history-biographies/fumimaro-konoye",
+      "https://www.ebsco.com/research-starters/military-history-and-science/china-declares-war-japan/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/china-burma-india-theater/"
+    ],
+    "Q219438": [
+      "https://www.encyclopedia.com/environment/energy-government-and-defense-magazines/montreal-protocol",
+      "https://www.encyclopedia.com/science-and-technology/biology-and-genetics/environmental-studies/montreal-protocol-substances-deplete-ozone-layer",
+      "https://www.encyclopedia.com/environment/educational-magazines/montreal-protocol",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/montreal-protocol/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/un-agreement-protects-ozone-layer/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/chlorofluorocarbons-and-ozone/"
+    ],
+    "Q222013": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/bosworth-battle",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-bosworth-field-1485",
+      "https://www.encyclopedia.com/places/britain-ireland-france-and-low-countries/british-and-irish-political-geography/bosworth-field",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-bosworth/",
+      "https://www.ebsco.com/research-starters/history/richard-iii-rules-england/",
+      "https://www.ebsco.com/research-starters/history/tudors-rule-england/"
+    ],
+    "Q222520": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-bannockburn",
+      "https://www.encyclopedia.com/places/britain-ireland-france-and-low-countries/british-and-irish-political-geography/bannockburn",
+      "https://www.encyclopedia.com/index%2Ephp/humanities/dictionaries-thesauruses-pictures-and-press-releases/battle-bannockburn",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-bannockburn/",
+      "https://www.ebsco.com/research-starters/biography/robert-bruce/",
+      "https://www.ebsco.com/research-starters/history/robert-bruce-crowned-king-scotland/"
+    ],
+    "Q223085": [
+      "https://www.encyclopedia.com/defense/encyclopedias-almanacs-transcripts-and-maps/immediate-aftermath-war",
+      "https://www.encyclopedia.com/defense/encyclopedias-almanacs-transcripts-and-maps/ground-war",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/introduction-gulf-war-1990-1991",
+      "https://www.ebsco.com/research-starters/history/english-are-driven-france/",
+      "https://www.ebsco.com/research-starters/history/battle-crecy/",
+      "https://www.ebsco.com/research-starters/literature-and-writing/chronicles-jean-froissart/"
+    ],
+    "Q223604": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/metaxas-ioannis-1871-1941",
+      "https://www.encyclopedia.com/places/spain-portugal-italy-greece-and-balkans/greek-political-geography/greece",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/greek-literature-modern",
+      "https://www.ebsco.com/research-starters/history/ochi-day-greece-and-cyprus/",
+      "https://www.ebsco.com/research-starters/history/germany-mounts-balkan-offensive/",
+      "https://www.ebsco.com/research-starters/history/ioannis-metaxas/"
+    ],
+    "Q233568": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/hattin-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/history-crusades",
+      "https://www.encyclopedia.com/people/history/egyptian-history-biographies/saladin",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-hattin/",
+      "https://www.ebsco.com/research-starters/biography/saladin/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-acre/"
+    ],
+    "Q234188": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/japanese-feudal-wars-sixteenth-century",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/tokugawa-ieyasu",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/toyotomi-hideyoshi",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-sekigahara/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/medieval-japanese-warfare/",
+      "https://www.ebsco.com/research-starters/history/tokugawa-ieyasu/"
+    ],
+    "Q244356": [
+      "https://www.encyclopedia.com/politics/dictionaries-thesauruses-pictures-and-press-releases/ayn-jalut",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/mongol-conquests-1200-1400",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/end-crusades-mongols-mamluks-and-muslims",
+      "https://www.ebsco.com/research-starters/history/battle-ain-jalut/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-ayn-jahlut/",
+      "https://www.ebsco.com/research-starters/biography/baybars-i/"
+    ],
+    "Q26689701": [
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/major-earthquakes-1900",
+      "https://www.encyclopedia.com/places/spain-portugal-italy-greece-and-balkans/italian-political-geography/italy",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/laquila",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2009-laquila-earthquake/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2016-ecuador-earthquake/"
+    ],
+    "Q273011": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolution-and-napoleonic-wars-1789-1815",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/marengo",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/napoleon-i",
+      "https://www.ebsco.com/research-starters/history/french-revolutionary-wars/"
+    ],
+    "Q27759": [
+      "https://www.encyclopedia.com/places/britain-ireland-france-and-low-countries/french-political-geography/crecy",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-crecy",
+      "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/crecy-battle",
+      "https://www.ebsco.com/research-starters/history/battle-crecy/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/infantry/",
+      "https://www.ebsco.com/research-starters/biography/edward-iii/"
+    ],
+    "Q28130514": [
+      "https://www.encyclopedia.com/social-sciences-and-law/political-science-and-government/military-affairs-nonnaval/nuclear-weapons",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/non-proliferation-nuclear-weapons-treaty",
+      "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/nuclear-non-proliferation-treaty",
+      "https://www.ebsco.com/research-starters/political-science/antinuclear-movement/",
+      "https://www.ebsco.com/research-starters/history/arms-control/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/nuclear-proliferation-overview/"
+    ],
+    "Q2822795": [
+      "https://www.encyclopedia.com/social-sciences/encyclopedias-almanacs-transcripts-and-maps/national-border-relations",
+      "https://www.encyclopedia.com/international/legal-and-political-magazines/sweden-0",
+      "https://www.encyclopedia.com/humanities/applied-and-social-sciences-magazines/huddled-masses-please-stay-away",
+      "https://www.ebsco.com/research-starters/political-science/pan-european-identity/"
+    ],
+    "Q295875": [
+      "https://www.encyclopedia.com/social-sciences-and-law/political-science-and-government/international-organizations/anzus-treaty",
+      "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/australia-and-new-zealand-relations",
+      "https://www.encyclopedia.com/index%2ephp/humanities/dictionaries-thesauruses-pictures-and-press-releases/anzus",
+      "https://www.ebsco.com/research-starters/history/tripartite-security-treaty/",
+      "https://www.ebsco.com/research-starters/history/security-pact-signed-three-pacific-nations-against-communist-encroachment/",
+      "https://www.ebsco.com/research-starters/history/new-zealand-closes-ports-us-nuclear-warships/"
+    ],
+    "Q32832": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/rise-and-fall-ottoman-empire-fourteenth-seventeenth-centuries",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/politics-law-and-military-chronology-8",
+      "https://www.encyclopedia.com/people/history/austria-and-hungary-history-biographies/john-hunyadi",
+      "https://www.ebsco.com/research-starters/history/hungarian-turkish-wars/",
+      "https://www.ebsco.com/research-starters/biography/janos-hunyadi/",
+      "https://www.ebsco.com/research-starters/history/prince-skanderbeg/"
+    ],
+    "Q33570": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/tannenberg",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/grunwald-battle",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/wladyslaw-ii-jagiello-king-poland",
+      "https://www.ebsco.com/research-starters/history/battle-tannenberg/",
+      "https://www.ebsco.com/research-starters/history/polish-wars-expansion/"
+    ],
+    "Q339321": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/milvian-bridge",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/invasions-rome-4th-and-5th-centuries-ce",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/constantine-i-great-roman-emperor",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-milvian-bridge/",
+      "https://www.ebsco.com/research-starters/history/constantine-great/"
+    ],
+    "Q369560": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/hulagu-khan",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/mongol-invasions",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/muslim-perspective",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-baghdad-world-war-i/",
+      "https://www.ebsco.com/research-starters/history/ottoman-safavid-wars/",
+      "https://www.ebsco.com/research-starters/history/murad-iv/"
+    ],
+    "Q37643": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/gulf-war-1990-1991",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/gulf-war",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/introduction-gulf-war-1990-1991",
+      "https://www.ebsco.com/research-starters/military-history-and-science/gulf-war/",
+      "https://www.ebsco.com/research-starters/history/persian-gulf-war-begins/"
+    ],
+    "Q38789": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/stalingrad-battle",
+      "https://www.encyclopedia.com/social-sciences-and-law/political-science-and-government/military-affairs-nonnaval/battle-stalingrad",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/stalingrad-battle",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-stalingrad/",
+      "https://www.ebsco.com/research-starters/history/georgy-zhukov/",
+      "https://www.ebsco.com/research-starters/history/world-war-ii-european-theater/"
+    ],
+    "Q426227": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-passchendaele",
+      "https://www.encyclopedia.com/history/educational-magazines/changing-tides-war-western-front",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battles-ypres",
+      "https://www.ebsco.com/research-starters/military-history-and-science/passchendaele/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-ypres/"
+    ],
+    "Q4373": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/thirty-years-war-1618-1648-0",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/thirty-years-war",
+      "https://www.encyclopedia.com/index%2ephp/history/encyclopedias-almanacs-transcripts-and-maps/prague",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-white-mountain/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/thirty-years-war/",
+      "https://www.ebsco.com/research-starters/history/defenestration-prague/"
+    ],
+    "Q43777": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/jacmel",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/preval-rene-garcia",
+      "https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/earthquakes",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2010-haiti-earthquake/",
+      "https://www.ebsco.com/research-starters/diplomacy-and-international-relations/haiti-earthquake-relief-overview/",
+      "https://www.ebsco.com/research-starters/geography-and-cartography/port-au-prince-haiti/"
+    ],
+    "Q456993": [
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/titus-flavius-vespasianusdeg",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/bar-giora-simeon",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/crusades-0",
+      "https://www.ebsco.com/research-starters/history/destruction-sennacherib-lord-byron/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/chaldean-military-history/",
+      "https://www.ebsco.com/research-starters/history/nebuchadnezzar-takes-jerusalem-babylonian-captivity-begins/"
+    ],
+    "Q46083": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/franco-prussian-war",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/franco-prussian-war",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/ems-dispatch",
+      "https://www.ebsco.com/research-starters/history/franco-prussian-war/",
+      "https://www.ebsco.com/research-starters/history/battle-sedan/",
+      "https://www.ebsco.com/research-starters/history/prussian-army-besieges-paris/"
+    ],
+    "Q462195": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/tangshan",
+      "https://www.encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/earthquake-engineering",
+      "https://www.encyclopedia.com/earth-and-environment/geology-and-oceanography/geology-and-oceanography/seismology",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/tangshan-earthquake/",
+      "https://www.ebsco.com/research-starters/politics-and-government/deadly-earthquake-strikes-china/",
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/notable-earthquakes/"
+    ],
+    "Q464399": [
+      "https://www.encyclopedia.com/history/modern-europe/treaties-and-alliances/entente-cordiale-1904",
+      "https://www.encyclopedia.com/index%2ephp/history/encyclopedias-almanacs-transcripts-and-maps/entente-cordiale",
+      "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/entente-cordiale",
+      "https://www.ebsco.com/research-starters/history/entente-cordiale/",
+      "https://www.ebsco.com/research-starters/history/first-moroccan-crisis/",
+      "https://www.ebsco.com/research-starters/history/agadir-crisis/"
+    ],
+    "Q48314": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/waterloo",
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/waterloo-campaign",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolution-and-napoleonic-wars-1789-1815",
+      "https://www.ebsco.com/research-starters/history/battle-waterloo/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/modern-cavalry/"
+    ],
+    "Q488278": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/expansion-islam-600-1200",
+      "https://www.encyclopedia.com/people/philosophy-and-religion/islam-biographies/mohammed",
+      "https://www.encyclopedia.com/philosophy-and-religion/islam/islam/islam",
+      "https://www.ebsco.com/research-starters/biography/muhammad/",
+      "https://www.ebsco.com/research-starters/ethnic-and-cultural-studies/umar-i/",
+      "https://www.ebsco.com/research-starters/history/aishah-bint-abi-bakr/"
+    ],
+    "Q49100": [
+      "https://www.encyclopedia.com/politics/dictionaries-thesauruses-pictures-and-press-releases/arab-israel-war-1973-6-october-24-october-1973",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/yom-kippur-war",
+      "https://www.encyclopedia.com/index%2ephp/humanities/encyclopedias-almanacs-transcripts-and-maps/arab-israel-war-1973",
+      "https://www.ebsco.com/research-starters/history/yom-kippur-war/",
+      "https://www.ebsco.com/research-starters/history/israeli-arab-wars/"
+    ],
+    "Q492415": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/expansion-islam-600-1200",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/hsuan-tsung",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/chapter-one-world-events-selected-occurrences-outside-imperial-china",
+      "https://www.ebsco.com/research-starters/history/battle-talas-river/",
+      "https://www.ebsco.com/research-starters/history/rebellion-lushan/",
+      "https://www.ebsco.com/research-starters/history/tang-dynasty/"
+    ],
+    "Q58732": [
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/la-valette-jean-parisot-de",
+      "https://www.encyclopedia.com/index%2Ephp/social-sciences/encyclopedias-almanacs-transcripts-and-maps/malta-0",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/knights-malta",
+      "https://www.encyclopedia.com/places/spain-portugal-italy-greece-and-balkans/malta-political-geography/valletta",
+      "https://www.encyclopedia.com/history/modern-europe/turkish-and-ottoman-history/suleiman",
+      "https://www.ebsco.com/research-starters/history/siege-malta/",
+      "https://www.ebsco.com/research-starters/history/ottoman-hapsburg-wars/"
+    ],
+    "Q605321": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/mogul-conquest-india-1526-1707",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/panipat",
+      "https://www.encyclopedia.com/people/history/south-asian-history-biographies/babur",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-panipat-1526/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/first-battle-panipat/",
+      "https://www.ebsco.com/research-starters/history/lodi-dynasty/"
+    ],
+    "Q626058": [
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/husayn-603-661",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/karbala",
+      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/husayn-ibn-ali-al",
+      "https://www.ebsco.com/research-starters/military-history-and-science/martyrdom-prophets-grandson-husayn/",
+      "https://www.ebsco.com/research-starters/ethnic-and-cultural-studies/sunni-shia-conflict/",
+      "https://www.ebsco.com/research-starters/history/muslim-civil-war-657-661/"
+    ],
+    "Q696835": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/france-liberation",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-labor-world-war-ii",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/d-day-0",
+      "https://www.ebsco.com/research-starters/history/allied-forces-break-german-front-france/",
+      "https://www.ebsco.com/research-starters/history/operation-overlord/",
+      "https://www.ebsco.com/research-starters/history/invasion-normandy/"
+    ],
+    "Q824165": [
+      "https://www.encyclopedia.com/history/modern-europe/treaties-and-alliances/treaty-london",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/london-treaty-4",
+      "https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/london-treaty-1604",
+      "https://www.ebsco.com/research-starters/history/anglo-spanish-war/",
+      "https://www.ebsco.com/research-starters/diplomacy-and-international-relations/balkan-wars/"
+    ],
+    "Q826083": [
+      "https://www.encyclopedia.com/philosophy-and-religion/islam/islam/islam",
+      "https://www.encyclopedia.com/arts/culture-magazines/quran-koran",
+      "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/military-developments",
+      "https://www.ebsco.com/research-starters/engineering/trench-warfare/",
+      "https://www.ebsco.com/research-starters/ethnic-and-cultural-studies/umar-i/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/battle-verdun/"
+    ],
+    "Q83224": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-hastings",
+      "https://www.encyclopedia.com/humanities/dictionaries-thesauruses-pictures-and-press-releases/hastings-battle",
+      "https://www.encyclopedia.com/people/history/british-and-irish-history-biographies/harold",
+      "https://www.ebsco.com/research-starters/history/battle-hastings/",
+      "https://www.ebsco.com/research-starters/history/william-conqueror-invades-england/",
+      "https://www.ebsco.com/research-starters/biography/william-conqueror/"
+    ],
+    "Q87779": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/arminius",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/teutoburg-forest",
+      "https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/germany-and-low-countries",
+      "https://www.ebsco.com/research-starters/history/battle-teutoburg-forest/",
+      "https://www.ebsco.com/research-starters/military-history-and-science/teutoburgiensis/",
+      "https://www.ebsco.com/research-starters/biography/arminius/"
+    ],
+    "Q963303": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/lublin-union-1569",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/poland-lithuania-commonwealth-1569-1795",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/poland-1569",
+      "https://www.ebsco.com/research-starters/history/sigismund-ii-augustus/",
+      "https://www.ebsco.com/research-starters/history/russo-polish-wars-1499-1667/",
+      "https://www.ebsco.com/research-starters/history/stephen-bathory/"
+    ],
+    "Q154635": [
+      "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/battle-blenheim",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/blenheim-battle"
+    ],
+    "Q4411": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/valmy",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolution-and-napoleonic-wars-1789-1815"
+    ],
+    "Q464512": [
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/balaklava-battle"
+    ],
+    "Q973748": [
+      "https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/geneva-convention-iv-civilian-persons-time-war-august-12-1949",
+      "https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/geneva-conventions-protection-victims-war"
+    ],
+    "Q296754": [
+      "https://www.encyclopedia.com/history/educational-magazines/japan-attacks-and-america-goes-war",
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/singapore"
+    ],
+    "Q207918": [
+      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/laquila",
+      "https://www.encyclopedia.com/places/spain-portugal-italy-greece-and-balkans/italian-political-geography/abruzzi"
+    ]
+  },
+  "purpose": "R3 committed source allowlist and web-search-proposed candidate URLs; only the R4 fetch/passage check admits a URL.",
+  "version": 1
+}

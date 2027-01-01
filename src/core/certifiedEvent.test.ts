@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildCertifiedDescription,
+  buildCertifiedHints,
+  buildCertifiedImagePrompts,
+  evaluateSingleYearRule,
+  findEvidencePassage,
+  htmlToText,
+  sourceUrlAllowed,
+  validateCertifiedHints,
+} from "./certifiedEvent";
+import type { WdEntity } from "./wikidataMatch";
+
+const anchors = [
+  { qid: "Q1", name: "Battle of Hastings", year: 1066, lat: 50.9, lon: 0.6, placeName: "Hastings", country: "United Kingdom" },
+  { qid: "Q2", name: "Battle of Agincourt", year: 1415, lat: 50.4, lon: 2.1, placeName: "Agincourt", country: "France" },
+  { qid: "Q3", name: "Battle of Waterloo", year: 1815, lat: 50.7, lon: 4.4, placeName: "Waterloo", country: "Belgium" },
+  { qid: "Q4", name: "Yom Kippur War", year: 1973, lat: 31.0, lon: 34.8, placeName: "Sinai", country: "Egypt" },
+];
+
+describe("certifiedEvent fixed rules", () => {
+  it("finds name, year and place inside one passage of at most 400 characters", () => {
+    const text = "Noise. The Battle of Tours, fought on October 11, 732, ended near Poitiers, France after a long campaign. More noise.";
+    const found = findEvidencePassage(text, { title: "Battle of Tours", year: 732, placeNames: ["Tours", "Poitiers"] });
+    expect(found).not.toBeNull();
+    expect(found!.chars).toBeLessThanOrEqual(400);
+    expect(found!.passage).toContain("Battle of Tours");
+    expect(found!.passage).toContain("732");
+  });
+
+  it("rejects facts split across distant passages", () => {
+    const text = `Battle of Tours.${"x".repeat(500)} in 732.${"x".repeat(500)} near Poitiers.`;
+    expect(findEvidencePassage(text, { title: "Battle of Tours", year: 732, placeNames: ["Poitiers"] })).toBeNull();
+  });
+
+  it("requires the correct negative-era marker", () => {
+    expect(findEvidencePassage("The battle happened in 53 BC at Carrhae.", { title: "battle", year: -53, placeNames: ["Carrhae"] })).not.toBeNull();
+    expect(findEvidencePassage("The battle happened in 53 AD at Carrhae.", { title: "battle", year: -53, placeNames: ["Carrhae"] })).toBeNull();
+  });
+
+  it("strips HTML before passage scanning", () => {
+    const html = `<html><script>bad()</script><body><p>Battle of Hastings was fought in 1066 near Hastings.</p></body></html>`;
+    expect(htmlToText(html)).not.toContain("bad()");
+    expect(findEvidencePassage(htmlToText(html), { title: "Battle of Hastings", year: 1066, placeNames: ["Hastings"] })).not.toBeNull();
+  });
+
+  it("admits only committed non-wiki HTTPS domains", () => {
+    expect(sourceUrlAllowed("https://www.ebsco.com/research-starters/x/", ["ebsco.com"])).toBe(true);
+    expect(sourceUrlAllowed("https://en.wikipedia.org/wiki/x", ["wikipedia.org"])).toBe(false);
+    expect(sourceUrlAllowed("http://www.ebsco.com/x", ["ebsco.com"])).toBe(false);
+    expect(sourceUrlAllowed("https://evil.example/x", ["ebsco.com"])).toBe(false);
+  });
+
+  it("rejects end dates outside the start year", () => {
+    const entity: WdEntity = {
+      claims: {
+        P580: [{ mainsnak: { datavalue: { value: { time: "+1942-08-23T00:00:00Z", precision: 11 } } } }],
+        P582: [{ mainsnak: { datavalue: { value: { time: "+1943-02-02T00:00:00Z", precision: 11 } } } }],
+      } as never,
+    };
+    expect(evaluateSingleYearRule(entity).ok).toBe(false);
+  });
+
+  it("rejects pre-1923 calendar boundary dates", () => {
+    const entity: WdEntity = {
+      claims: {
+        P585: [{ mainsnak: { datavalue: { value: { time: "+1066-12-25T00:00:00Z", precision: 11 } } } }],
+      } as never,
+    };
+    expect(evaluateSingleYearRule(entity).reason).toBe("r2_calendar_ambiguous_date");
+  });
+
+  it("builds template description exactly", () => {
+    expect(buildCertifiedDescription({ title: "Battle of Hastings", placeName: "Hastings", country: "United Kingdom", year: 1066 })).toBe("Battle of Hastings. Hastings, United Kingdom, 1066.");
+  });
+
+  it("builds ten non-revealing template hints and rejects an answer-year seed", () => {
+    const hints = buildCertifiedHints({ year: 1415, lat: 50.4, lon: 2.1, continent: "Europe", anchors, placeNames: ["Agincourt"] });
+    expect(hints).not.toBeNull();
+    expect(validateCertifiedHints(hints!, { year: 1415, placeNames: ["Agincourt"] }).ok).toBe(true);
+    const bad = hints!.map((h) => h.tier === 5 && h.type === "when" ? { ...h, content: "The year is 1415" } : h);
+    expect(validateCertifiedHints(bad, { year: 1415, placeNames: ["Agincourt"] }).ok).toBe(false);
+  });
+
+  it("builds digit-free image prompts", () => {
+    const prompts = buildCertifiedImagePrompts({ title: "Battle of Hastings", year: 1066, placeName: "Hastings", country: "United Kingdom", evidencePassage: "The Battle of Hastings was fought in 1066 near Hastings." });
+    expect(prompts).not.toBeNull();
+    expect(prompts!.aiPrompt).not.toMatch(/\d/);
+    expect(prompts!.negativePrompt).not.toMatch(/\d/);
+  });
+});
