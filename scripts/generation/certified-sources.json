@@ -63,6 +63,12 @@
     "wikia.com",
     "fandom.com"
   ],
+  "exclusions": [
+    {
+      "qid": "Q492415",
+      "reason": "site_disputed"
+    }
+  ],
   "proposals": {
     "Q108102583": [
       "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/afghanistan-conflict",
@@ -83,6 +89,7 @@
       "https://www.encyclopedia.com/international/news-and-education-magazines/poverty-and-environmental-hazards",
       "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/tsunami-0",
       "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/indian-ocean-tsunami/",
+      "https://www.ebsco.com/research-starters/geology/geology-and-extraction-natural-resources/",
       "https://www.ebsco.com/research-starters/oceanography/indonesian-earthquake-and-tsunami-2018/",
       "https://www.ebsco.com/research-starters/oceanography/tsunamis-and-earthquakes/"
     ],
@@ -98,11 +105,6 @@
       "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/somme-battles",
       "https://www.encyclopedia.com/history/educational-magazines/settling-first-years-western-front",
       "https://www.ebsco.com/research-starters/military-history-and-science/battle-somme/"
-    ],
-    "Q133574091": [
-      "https://www.encyclopedia.com/places/asia/myanmar-political-geography/myanmar",
-      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/myanmar-0",
-      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/myanmar"
     ],
     "Q134114": [
       "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/austerlitz-battle",
@@ -156,13 +158,6 @@
       "https://www.ebsco.com/research-starters/history/potsdam-conference/",
       "https://www.ebsco.com/research-starters/military-history-and-science/analysis-potsdam-agreement/",
       "https://www.ebsco.com/research-starters/history/soviets-take-control-eastern-europe/"
-    ],
-    "Q151835": [
-      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/talcahuano",
-      "https://www.encyclopedia.com/places/latin-america-and-caribbean/south-american-political-geography/concepcion",
-      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/chillan",
-      "https://www.ebsco.com/research-starters/geography-and-cartography/santiago-chile/",
-      "https://www.ebsco.com/research-starters/oceanography/tsunamis-and-earthquakes/"
     ],
     "Q152033": [
       "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/major-earthquakes-1900",
@@ -507,13 +502,6 @@
       "https://www.ebsco.com/research-starters/military-history-and-science/battle-ayn-jahlut/",
       "https://www.ebsco.com/research-starters/biography/baybars-i/"
     ],
-    "Q26689701": [
-      "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/major-earthquakes-1900",
-      "https://www.encyclopedia.com/places/spain-portugal-italy-greece-and-balkans/italian-political-geography/italy",
-      "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/laquila",
-      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2009-laquila-earthquake/",
-      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2016-ecuador-earthquake/"
-    ],
     "Q273011": [
       "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/french-revolution-and-napoleonic-wars-1789-1815",
       "https://www.encyclopedia.com/history/modern-europe/wars-and-battles/marengo",
@@ -772,8 +760,66 @@
       "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/singapore"
     ],
     "Q207918": [
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/2009-laquila-earthquake/",
       "https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/laquila",
       "https://www.encyclopedia.com/places/spain-portugal-italy-greece-and-balkans/italian-political-geography/abruzzi"
+    ],
+    "Q133574091": [
+      "https://science.nasa.gov/earth/earth-observatory/satellite-data-show-motion-of-burma-earthquakes-154156/",
+      "https://www.usgs.gov/media/images/myanmar-earthquake-march-28-2025-and-groundwater-well-response-viz",
+      "https://www.usgs.gov/media/images/m77-burma-myanmar-earthquake"
+    ],
+    "Q125289722": [
+      "https://www.usgs.gov/media/images/temporary-lake-formed-a-debris-fan-near-sanzhan-village-eastern-taiwan",
+      "https://www.usgs.gov/news/featured-story/strong-quake-and-aftershocks-rattle-eastern-taiwan"
+    ],
+    "Q131704535": [
+      "https://disasters.nasa.gov/our-impact/news/imagery-january-2025-southern-california-wildfires",
+      "https://science.data.nasa.gov/disasters/news-events-stories/southern-california-fire-jan-2025"
+    ],
+    "Q30274958": [
+      "https://www.ebsco.com/research-starters/film/steve-mcqueen-director/",
+      "https://searcharchives.bl.uk/?q=032-003694114&sort=hierarchy"
+    ],
+    "Q234132": [
+      "https://www.ebsco.com/research-starters/history/hillsborough-disaster/"
+    ],
+    "Q1194400": [
+      "https://www.encyclopedia.com/places/commonwealth-independent-states-and-baltic-nations/cis-and-baltic-political-geography-24",
+      "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/georgia-and-georgians"
+    ],
+    "Q16338015": [
+      "https://obamawhitehouse.archives.gov/the-press-office/2014/04/25/press-conference-president-obama-and-president-park-republic-korea",
+      "https://obamawhitehouse.archives.gov/the-press-office/2014/04/17/statement-president-tragic-ferry-sinking-coast-republic-korea"
+    ],
+    "Q151835": [
+      "https://obamawhitehouse.archives.gov/the-press-office/2014/11/11/fact-sheet-apec-efforts-support-emergency-and-disaster-preparedness-reco",
+      "https://www.usgs.gov/media/images/damage-structures-downtown-concepcion-chile-due-february-27-2010-magnitude-88",
+      "https://www.usgs.gov/media/images/preliminary-simulation-2010-chilean-tsunami"
+    ],
+    "Q26689701": [
+      "https://www.usgs.gov/media/images/shake-map-m-62-quake-central-italy",
+      "https://earthquake.usgs.gov/earthquakes/eventpage/us10006g7d/executive"
+    ],
+    "Q130731262": [
+      "https://science.nasa.gov/earth/earth-observatory/valencia-floods-153533/",
+      "https://news.un.org/en/story/2024/11/1156391"
+    ],
+    "Q131692964": [
+      "https://www.usgs.gov/media/images/christiansburg-well-hydrograph-after-magnitude-71-earthquake-southern-tibetan-plateau",
+      "https://earthquake.usgs.gov/earthquakes/eventpage/us6000pi9w/executive"
+    ],
+    "Q502073": [
+      "https://www.ebsco.com/research-starters/history/halifax-explosion/"
+    ],
+    "Q151850": [
+      "https://www.ebsco.com/research-starters/military-history-and-science/royal-new-zealand-air-force/",
+      "https://www.ebsco.com/research-starters/religion-and-philosophy/christchurch/",
+      "https://www.ebsco.com/research-starters/history/university-canterbury/"
+    ],
+    "Q815567": [
+      "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/leninakan-earthquake/",
+      "https://www.ebsco.com/research-starters/construction-and-building/armenian-earthquake-leads-calls-building-reform/"
     ]
   },
   "purpose": "R3 committed source allowlist and web-search-proposed candidate URLs; only the R4 fetch/passage check admits a URL.",

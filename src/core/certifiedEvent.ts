@@ -268,6 +268,168 @@ export function haversineKm(a: { lat: number; lon: number }, b: { lat: number; l
   return 6371.0088 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** The certified country is authoritative only when it comes from reverse geocoding the event coordinates. */
+export function certifiedCountryFromReverseGeocode(input: {
+  reverseCountry: string | null | undefined;
+  wikidataCountries?: readonly string[];
+}): string | null {
+  const country = input.reverseCountry?.trim();
+  return country ? country : null;
+}
+
+export function normalizeEventTitle(title: string): string {
+  return title
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const GENERIC_TITLE_WORDS = new Set([
+  "battle",
+  "battles",
+  "war",
+  "wars",
+  "siege",
+  "sieges",
+  "treaty",
+  "treaties",
+  "convention",
+  "conventions",
+  "agreement",
+  "agreements",
+  "incident",
+  "incidents",
+  "earthquake",
+  "earthquakes",
+]);
+
+const TITLE_FUNCTION_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "by",
+  "during",
+  "for",
+  "from",
+  "in",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+  "with",
+]);
+
+const TITLE_ORDINAL_WORDS = new Set([
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+  "tenth",
+]);
+
+export function distinctiveTitleWords(title: string): string[] {
+  const words = normalizeEventTitle(title).split(" ").filter(Boolean);
+  return [...new Set(words.filter((word) =>
+    !/^\p{N}+$/u.test(word)
+    && !GENERIC_TITLE_WORDS.has(word)
+    && !TITLE_FUNCTION_WORDS.has(word)
+    && !TITLE_ORDINAL_WORDS.has(word)
+  ))];
+}
+
+export type DuplicateEventRecord = {
+  id?: string;
+  qid?: string;
+  title: string;
+  year: number;
+  lat?: number | null;
+  lon?: number | null;
+};
+
+export type DuplicateEventMatch<T extends DuplicateEventRecord = DuplicateEventRecord> = {
+  event: T;
+  reason: "same_normalized_title" | "distinctive_title_word_within_200km";
+  sharedWords: string[];
+  distanceKm: number | null;
+};
+
+function finiteCoord(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+/** R9 duplicate rule: same year plus exact normalized title, or a shared distinctive word within 200 km. */
+export function findDuplicateEvent<T extends DuplicateEventRecord>(
+  candidate: DuplicateEventRecord,
+  events: readonly T[],
+  maxDistanceKm = 200
+): DuplicateEventMatch<T> | null {
+  const candidateTitle = normalizeEventTitle(candidate.title);
+  const candidateWords = new Set(distinctiveTitleWords(candidate.title));
+  for (const event of events) {
+    if (event.year !== candidate.year) continue;
+    const eventTitle = normalizeEventTitle(event.title);
+    if (candidateTitle && eventTitle && candidateTitle === eventTitle) {
+      return { event, reason: "same_normalized_title", sharedWords: [], distanceKm: null };
+    }
+    const sharedWords = distinctiveTitleWords(event.title).filter((word) => candidateWords.has(word));
+    if (!sharedWords.length) continue;
+    if (!finiteCoord(candidate.lat) || !finiteCoord(candidate.lon) || !finiteCoord(event.lat) || !finiteCoord(event.lon)) continue;
+    const distanceKm = haversineKm(
+      { lat: candidate.lat, lon: candidate.lon },
+      { lat: event.lat, lon: event.lon }
+    );
+    if (distanceKm <= maxDistanceKm) {
+      return { event, reason: "distinctive_title_word_within_200km", sharedWords, distanceKm };
+    }
+  }
+  return null;
+}
+
+export type CertifiedMixClass = "conflict" | "diplomatic" | "other";
+
+const CONFLICT_P31_CLASSES = new Set([
+  "Q178561", // battle
+  "Q198", // war
+  "Q188055", // siege
+]);
+const DIPLOMATIC_P31_CLASSES = new Set([
+  "Q131569", // treaty
+  "Q321839", // agreement
+  "Q625994", // convention
+]);
+
+/** Mix families are decided only from Wikidata P31 class ids, never from words in the title. */
+export function certifiedMixClassForP31(p31: readonly string[]): CertifiedMixClass {
+  if (p31.some((qid) => CONFLICT_P31_CLASSES.has(qid))) return "conflict";
+  if (p31.some((qid) => DIPLOMATIC_P31_CLASSES.has(qid))) return "diplomatic";
+  return "other";
+}
+
+export function evaluateCertifiedMixCap(
+  rows: readonly CertifiedMixClass[],
+  caps = { conflict: 15, diplomatic: 10 }
+): RuleResult & { counts: Record<CertifiedMixClass, number> } {
+  const counts: Record<CertifiedMixClass, number> = { conflict: 0, diplomatic: 0, other: 0 };
+  for (const row of rows) counts[row] += 1;
+  if (counts.conflict > caps.conflict) {
+    return { ok: false, reason: `mix_cap_conflict_${counts.conflict}_above_${caps.conflict}`, counts };
+  }
+  if (counts.diplomatic > caps.diplomatic) {
+    return { ok: false, reason: `mix_cap_diplomatic_${counts.diplomatic}_above_${caps.diplomatic}`, counts };
+  }
+  return { ok: true, reason: null, counts };
+}
+
 function exactYearPresent(content: string, year: number): boolean {
   const re = new RegExp(`(?<![\\p{L}\\d])${escapeRe(String(Math.abs(year)))}(?![\\p{L}\\d])`, "u");
   return re.test(content);

@@ -3,7 +3,11 @@ import {
   buildCertifiedDescription,
   buildCertifiedHints,
   buildCertifiedImagePrompts,
+  certifiedCountryFromReverseGeocode,
+  certifiedMixClassForP31,
+  evaluateCertifiedMixCap,
   evaluateSingleYearRule,
+  findDuplicateEvent,
   findEvidencePassage,
   htmlToText,
   sourceUrlAllowed,
@@ -87,5 +91,64 @@ describe("certifiedEvent fixed rules", () => {
     expect(prompts).not.toBeNull();
     expect(prompts!.aiPrompt).not.toMatch(/\d/);
     expect(prompts!.negativePrompt).not.toMatch(/\d/);
+  });
+
+  it.each([
+    ["Fourth Geneva Convention", "Vatican City", "Switzerland"],
+    ["Treaty of Rapallo", "Russian Socialist Federative Soviet Republic", "Italy"],
+    ["Battle of Talas", "Kazakhstan", "Kyrgyzstan"],
+  ])("uses the reverse-geocoded country for %s instead of the first P17 country", (_title, p17Country, reverseCountry) => {
+    expect(certifiedCountryFromReverseGeocode({ reverseCountry, wikidataCountries: [p17Country] })).toBe(reverseCountry);
+  });
+
+  it("drops a row when reverse geocoding supplies no country", () => {
+    expect(certifiedCountryFromReverseGeocode({ reverseCountry: null, wikidataCountries: ["France"] })).toBeNull();
+  });
+
+  it.each([
+    {
+      name: "Tangshan earthquake",
+      candidate: { title: "1976 Tangshan earthquake", year: 1976, lat: 39.664, lon: 118.401 },
+      existing: { id: "tangshan-id", title: "The Devastating Tangshan Earthquake", year: 1976, lat: 39.6306, lon: 118.1802 },
+    },
+    {
+      name: "Marco Polo Bridge incident",
+      candidate: { title: "Marco Polo Bridge incident", year: 1937, lat: 39.849167, lon: 116.213056 },
+      existing: { id: "marco-id", title: "Marco Polo Bridge Incident Sparks Tensions", year: 1937, lat: 39.759, lon: 116.242 },
+    },
+    {
+      name: "Treaty of Rapallo",
+      candidate: { title: "Treaty of Rapallo", year: 1922, lat: 44.336111, lon: 9.219444 },
+      existing: { id: "rapallo-id", title: "The Signing of the Treaty of Rapallo", year: 1922, lat: 44.35, lon: 9.23 },
+    },
+  ])("rejects the duplicate $name", ({ candidate, existing }) => {
+    const match = findDuplicateEvent(candidate, [existing]);
+    expect(match).not.toBeNull();
+    expect(match!.event.id).toBe(existing.id);
+  });
+
+  it("accepts a same-year non-duplicate that only shares a generic event word", () => {
+    const match = findDuplicateEvent(
+      { title: "Battle of Hastings", year: 1066, lat: 50.907, lon: 0.595 },
+      [{ id: "stamford-id", title: "Battle of Stamford Bridge", year: 1066, lat: 53.9925, lon: -0.9125 }]
+    );
+    expect(match).toBeNull();
+  });
+
+  it("classifies the mix by Wikidata class and enforces both caps", () => {
+    expect(certifiedMixClassForP31(["Q178561"])).toBe("conflict");
+    expect(certifiedMixClassForP31(["Q188055"])).toBe("conflict");
+    expect(certifiedMixClassForP31(["Q198"])).toBe("conflict");
+    expect(certifiedMixClassForP31(["Q131569"])).toBe("diplomatic");
+    expect(certifiedMixClassForP31(["Q625994"])).toBe("diplomatic");
+    expect(certifiedMixClassForP31(["Q321839"])).toBe("diplomatic");
+    expect(certifiedMixClassForP31(["Q7944"])).toBe("other");
+    const rows = [
+      ...Array.from({ length: 15 }, () => "conflict" as const),
+      ...Array.from({ length: 10 }, () => "diplomatic" as const),
+    ];
+    expect(evaluateCertifiedMixCap([...rows, "conflict"]).reason).toBe("mix_cap_conflict_16_above_15");
+    expect(evaluateCertifiedMixCap([...rows, "diplomatic"]).reason).toBe("mix_cap_diplomatic_11_above_10");
+    expect(evaluateCertifiedMixCap([...rows, "other"]).ok).toBe(true);
   });
 });

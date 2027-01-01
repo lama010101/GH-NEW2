@@ -4,10 +4,14 @@ import { pathToFileURL } from "url";
 import {
   buildCertifiedDescription,
   buildCertifiedImagePrompts,
+  certifiedMixClassForP31,
+  evaluateCertifiedMixCap,
+  findDuplicateEvent,
   findEvidencePassage,
   htmlToText,
   sourceUrlAllowed,
   validateCertifiedHints,
+  type CertifiedMixClass,
 } from "../../src/core/certifiedEvent";
 import type { CandidateHint } from "../../src/core/narrationGrounding";
 import type { WdEntity } from "../../src/core/wikidataMatch";
@@ -18,6 +22,7 @@ import {
   certifyAnchors,
   certifyQidFacts,
   fetchText,
+  loadValidatedEvents,
   makePool,
 } from "./build-certified";
 import { logError, parseFlags } from "./pipelineCommon";
@@ -46,6 +51,16 @@ type StoredRow = {
 
 type VerifyResult = { id: string; qid: string; pass: boolean; reason: string | null };
 
+type VerifiedBatchEvent = {
+  id: string;
+  qid: string;
+  title: string;
+  year: number;
+  lat: number;
+  lon: number;
+  mixClass: CertifiedMixClass;
+};
+
 function nearlyEqual(a: number | null, b: number): boolean {
   return a != null && Math.abs(a - b) < 0.000001;
 }
@@ -73,6 +88,8 @@ async function verifyStoredRow(
     anchors: Awaited<ReturnType<typeof certifyAnchors>>["anchors"];
     anchorEvidence: Awaited<ReturnType<typeof certifyAnchors>>["evidence"];
     entityCache: Record<string, WdEntity>;
+    validatedEvents: Awaited<ReturnType<typeof loadValidatedEvents>>;
+    acceptedBatch: VerifiedBatchEvent[];
   }
 ): Promise<VerifyResult> {
   const citations = row.source_citations ?? {};
@@ -118,6 +135,33 @@ async function verifyStoredRow(
     return failure(row.id, row.wikidata_qid, "r8_image_prompt_mismatch");
   }
   if (storedPassage !== facts.passage) return failure(row.id, row.wikidata_qid, "r4_stored_passage_not_reproduced");
+
+  const candidate = {
+    title: facts.title,
+    year: facts.year,
+    lat: facts.coords.lat,
+    lon: facts.coords.lon,
+  };
+  const validatedDuplicate = findDuplicateEvent(candidate, input.validatedEvents);
+  if (validatedDuplicate) {
+    return failure(row.id, row.wikidata_qid, `r9_duplicate_validated_${validatedDuplicate.reason}_event_${validatedDuplicate.event.id}`);
+  }
+  const batchDuplicate = findDuplicateEvent(candidate, input.acceptedBatch);
+  if (batchDuplicate) {
+    return failure(row.id, row.wikidata_qid, `r9_duplicate_batch_${batchDuplicate.reason}_qid_${batchDuplicate.event.qid}`);
+  }
+  const mixClass = certifiedMixClassForP31(facts.fact.p31);
+  const mix = evaluateCertifiedMixCap([...input.acceptedBatch.map((accepted) => accepted.mixClass), mixClass]);
+  if (!mix.ok) return failure(row.id, row.wikidata_qid, `r10_${mix.reason}`);
+  input.acceptedBatch.push({
+    id: row.id,
+    qid: row.wikidata_qid,
+    title: facts.title,
+    year: facts.year,
+    lat: facts.coords.lat,
+    lon: facts.coords.lon,
+    mixClass,
+  });
   return { id: row.id, qid: row.wikidata_qid, pass: true, reason: null };
 }
 
@@ -166,21 +210,27 @@ async function main(): Promise<void> {
               latitude,longitude,coord_source,location_name,country,continent,hints,source_citations,checks
        FROM public.generation_candidates
        WHERE checks->>'batch'=$1 AND checks->>'rules'=$2
-       ORDER BY event_year`,
+       ORDER BY event_year NULLS LAST, wikidata_qid`,
       [CERTIFIED_BATCH, CERTIFIED_RULES]
     );
+    const activeRows = rows.rows.filter((row) => row.status === "narrated");
+    const rejectedRows = rows.rows.length - activeRows.length;
+    const validatedEvents = await loadValidatedEvents(pool);
+    const acceptedBatch: VerifiedBatchEvent[] = [];
     const results: VerifyResult[] = [];
-    for (const row of rows.rows) {
+    for (const row of activeRows) {
       const result = await verifyStoredRow(row, {
         allowedDomains,
         anchors: anchorResults.anchors,
         anchorEvidence: anchorResults.evidence,
         entityCache,
+        validatedEvents,
+        acceptedBatch,
       });
       results.push(result);
       console.log(`GOOD ${result.qid} ${result.pass ? "PASS" : "FAIL"}${result.reason ? ` ${result.reason}` : ""}`);
     }
-    const negatives = await negativeCases(rows.rows[0], allowedDomains);
+    const negatives = await negativeCases(activeRows[0], allowedDomains);
     for (const negative of negatives) {
       console.log(`NEGATIVE ${negative.name} ${negative.rejected ? "REJECTED" : "ACCEPTED"} ${negative.reason}`);
     }
@@ -188,9 +238,9 @@ async function main(): Promise<void> {
     const goodFailed = results.length - goodPassed;
     const negativeRejected = negatives.filter((row) => row.rejected).length;
     const negativeAccepted = negatives.length - negativeRejected;
-    const summary = `SUMMARY good_rows=${results.length} good_passed=${goodPassed} good_failed=${goodFailed} negative_cases=${negatives.length} negative_rejected=${negativeRejected} negative_accepted=${negativeAccepted}`;
+    const summary = `SUMMARY good_rows=${results.length} good_passed=${goodPassed} good_failed=${goodFailed} rejected_rows=${rejectedRows} negative_cases=${negatives.length} negative_rejected=${negativeRejected} negative_accepted=${negativeAccepted}`;
     console.log(summary);
-    if (outPath) writeFileSync(outPath, JSON.stringify({ results, negatives, summary }, null, 2));
+    if (outPath) writeFileSync(outPath, JSON.stringify({ results, negatives, rejected_rows: rejectedRows, summary }, null, 2));
     if (goodFailed > 0 || negativeAccepted > 0 || results.length === 0) process.exitCode = 1;
   } finally {
     await pool.end();
