@@ -10,11 +10,16 @@ import {
   buildCertifiedDescription,
   buildCertifiedHints,
   buildCertifiedImagePrompts,
+  certifiedCountryFromReverseGeocode,
+  certifiedMixClassForP31,
+  evaluateCertifiedMixCap,
   evaluateSingleYearRule,
+  findDuplicateEvent,
   findEvidencePassage,
   htmlToText,
   sourceUrlAllowed,
   validateCertifiedHints,
+  type CertifiedMixClass,
   type CertifiedReferenceAnchor,
 } from "../../src/core/certifiedEvent";
 import type { CandidateHint } from "../../src/core/narrationGrounding";
@@ -48,6 +53,7 @@ const UA = "GuessHistoryBot/1.0 (https://www.guess-history.com; certified events
 
 type SourceConfig = {
   allowlist: Array<{ domain: string }>;
+  exclusions?: Array<{ qid: string; reason: string }>;
   proposals: Record<string, string[]>;
 };
 type AnchorConfig = { anchors: Array<{ qid: string; sourceUrls: string[] }> };
@@ -58,6 +64,7 @@ type ReverseGeo = {
   regionCode: string | null;
   city: string | null;
   country: string | null;
+  placeNames: string[];
 };
 
 export type CertifiedFacts = {
@@ -93,14 +100,34 @@ export type CertifiedRowDetail = CertifiedFacts & {
   aiPrompt: string;
   negativePrompt: string;
   referenceAnchorCount: number;
+  mixClass: CertifiedMixClass;
 };
 
 const lastHit: Record<string, number> = {};
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function throttle(service: string, gapMs: number): Promise<void> {
-  const wait = gapMs - (Date.now() - (lastHit[service] ?? 0));
+  const now = Date.now();
+  const at = Math.max(now, (lastHit[service] ?? 0) + gapMs);
+  lastHit[service] = at;
+  const wait = at - now;
   if (wait > 0) await sleep(wait);
-  lastHit[service] = Date.now();
+}
+
+type PageResponse = { status: number; text: string | null };
+export type PageCache = Map<string, Promise<PageResponse>>;
+
+async function mapWithConcurrency<T, R>(items: readonly T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      out[index] = await fn(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
 }
 
 async function fetchJson(url: string, service: string, gapMs: number, timeoutMs = 30000, retries = 2): Promise<{ status: number; body: unknown }> {
@@ -126,9 +153,9 @@ async function fetchJson(url: string, service: string, gapMs: number, timeoutMs 
   return { status: 0, body: null };
 }
 
-export async function fetchText(url: string, timeoutMs = 30000): Promise<{ status: number; text: string | null }> {
+export async function fetchText(url: string, timeoutMs = 30000): Promise<PageResponse> {
   const host = new URL(url).hostname;
-  for (let attempt = 0; attempt <= 1; attempt += 1) {
+  for (let attempt = 0; attempt <= 2; attempt += 1) {
     await throttle(`page:${host}`, 500);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -139,7 +166,7 @@ export async function fetchText(url: string, timeoutMs = 30000): Promise<{ statu
         redirect: "follow",
       });
       clearTimeout(timer);
-      if ((res.status === 429 || res.status >= 500) && attempt < 1) {
+      if ((res.status === 429 || res.status >= 500) && attempt < 2) {
         await sleep(1500);
         continue;
       }
@@ -147,11 +174,21 @@ export async function fetchText(url: string, timeoutMs = 30000): Promise<{ statu
       return { status: res.status, text: await res.text() };
     } catch {
       clearTimeout(timer);
-      if (attempt === 1) return { status: 0, text: null };
+      if (attempt === 2) return { status: 0, text: null };
       await sleep(1500);
     }
   }
   return { status: 0, text: null };
+}
+
+function fetchTextCached(url: string, cache: PageCache | undefined): Promise<PageResponse> {
+  if (!cache) return fetchText(url);
+  let pending = cache.get(url);
+  if (!pending) {
+    pending = fetchText(url);
+    cache.set(url, pending);
+  }
+  return pending;
 }
 
 type Snak = {
@@ -221,9 +258,25 @@ function sitelinkTitle(entity: WdEntity, lang: string): string | null {
 
 async function wikiExtract(lang: string, title: string): Promise<{ status: number; extract: string | null }> {
   const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
-  const r = await fetchJson(url, `wiki:${lang}`, 250, 30000, 2);
+  const r = await fetchJson(url, `wiki:${lang}`, 250, 30000, 3);
   const extract = r.body && typeof r.body === "object" ? (r.body as { extract?: unknown }).extract : null;
-  return { status: r.status, extract: typeof extract === "string" && extract.trim() ? extract : null };
+  if (typeof extract === "string" && extract.trim()) return { status: r.status, extract };
+  const fallbackUrl = `https://${lang}.wikipedia.org/w/api.php?` + new URLSearchParams({
+    action: "query",
+    prop: "extracts",
+    exintro: "1",
+    explaintext: "1",
+    redirects: "1",
+    titles: title,
+    format: "json",
+    formatversion: "2",
+  });
+  const fallback = await fetchJson(fallbackUrl, `wiki:${lang}`, 250, 30000, 3);
+  const page = fallback.body && typeof fallback.body === "object"
+    ? (fallback.body as { query?: { pages?: Array<{ extract?: unknown; missing?: unknown }> } }).query?.pages?.[0]
+    : null;
+  const fallbackExtract = page && typeof page.extract === "string" && page.extract.trim() ? page.extract : null;
+  return { status: fallbackExtract ? fallback.status : r.status, extract: fallbackExtract };
 }
 
 async function fetchSupportingExtracts(entity: WdEntity, year: number): Promise<Record<string, string | null>> {
@@ -257,6 +310,19 @@ function reverseCity(address: Record<string, unknown> | undefined): string | nul
   return null;
 }
 
+function reversePlaceNames(address: Record<string, unknown> | undefined): string[] {
+  if (!address) return [];
+  const out: string[] = [];
+  for (const key of ["city", "town", "village", "municipality", "hamlet", "locality", "city_district", "county", "state", "province", "region"]) {
+    const value = address[key];
+    if (typeof value !== "string" || !value.trim()) continue;
+    const place = value.trim();
+    if (/^(north|south|east|west)$/i.test(place)) continue;
+    if (!out.includes(place)) out.push(place);
+  }
+  return out;
+}
+
 async function reverseGeocode(coords: { lat: number; lon: number }, zoom: number): Promise<{ status: number; geo: ReverseGeo | null }> {
   const url = "https://nominatim.openstreetmap.org/reverse?" + new URLSearchParams({
     format: "jsonv2",
@@ -283,6 +349,7 @@ async function reverseGeocode(coords: { lat: number; lon: number }, zoom: number
       regionCode: typeof region === "string" && region ? region.toUpperCase() : null,
       city: reverseCity(body.address),
       country: typeof country === "string" && country ? country : null,
+      placeNames: reversePlaceNames(body.address),
     },
   };
 }
@@ -293,14 +360,6 @@ function entityLabel(entity: WdEntity | undefined): string | null {
 
 function entityAliases(entity: WdEntity): string[] {
   return (entity.aliases?.en ?? []).map((row) => row.value).filter((v) => typeof v === "string" && v.trim());
-}
-
-function firstCountryLabel(entity: WdEntity, related: Record<string, WdEntity>): string | null {
-  for (const id of claimItemIds(entity, "P17")) {
-    const label = entityLabel(related[id]);
-    if (label) return label;
-  }
-  return null;
 }
 
 function placeLabels(entity: WdEntity, related: Record<string, WdEntity>): string[] {
@@ -322,6 +381,7 @@ export async function certifyQidFacts(input: {
   sourceUrls: readonly string[];
   allowedDomains: readonly string[];
   entityCache?: Record<string, WdEntity>;
+  pageCache?: PageCache;
 }): Promise<CertificationResult> {
   const cache = input.entityCache ?? {};
   const wikidataUrl = `https://www.wikidata.org/wiki/Special:EntityData/${input.qid}.json`;
@@ -363,7 +423,13 @@ export async function certifyQidFacts(input: {
   if (!reverse?.countryCode) {
     const z5 = await reverseGeocode(initial.coords, 5);
     reverseStatus = z5.status;
-    reverse = z5.geo ? { ...z5.geo, city: reverse?.city ?? null } : reverse;
+    reverse = z5.geo
+      ? {
+          ...z5.geo,
+          city: reverse?.city ?? null,
+          placeNames: [...new Set([...(reverse?.placeNames ?? []), ...z5.geo.placeNames])],
+        }
+      : reverse;
   }
   const fact = certifyFacts({
     entity,
@@ -386,11 +452,13 @@ export async function certifyQidFacts(input: {
   if (!title) return { ok: false, qid: input.qid, reason: "r5_missing_english_label" };
   const labels = placeLabels(entity, cache);
   const placeNames = [...labels];
-  if (reverse.city && !placeNames.includes(reverse.city)) placeNames.push(reverse.city);
+  for (const place of [...reverse.placeNames, ...(reverse.country ? [reverse.country] : [])]) {
+    if (!placeNames.includes(place)) placeNames.push(place);
+  }
   const placeName = placeNames[0] ?? null;
-  const country = firstCountryLabel(entity, cache) ?? reverse.country;
+  const country = certifiedCountryFromReverseGeocode({ reverseCountry: reverse.country });
   if (!placeName) return { ok: false, qid: input.qid, reason: "r5_missing_place" };
-  if (!country) return { ok: false, qid: input.qid, reason: "r5_missing_country" };
+  if (!country) return { ok: false, qid: input.qid, reason: "r5_missing_reverse_country" };
   const continent = continentForCountryCode(reverse.countryCode, initial.coords.lat, initial.coords.lon, reverse.regionCode);
   if (continent === "unknown") return { ok: false, qid: input.qid, reason: "r5_unknown_continent" };
 
@@ -399,7 +467,7 @@ export async function certifyQidFacts(input: {
   let sawFetchablePage = false;
   let lastStatus = 0;
   for (const url of candidates) {
-    const page = await fetchText(url);
+    const page = await fetchTextCached(url, input.pageCache);
     lastStatus = page.status;
     if (page.status !== 200 || !page.text) continue;
     sawFetchablePage = true;
@@ -472,21 +540,163 @@ type CandidateDbRow = {
   sitelinks: number | null;
 };
 
+type BatchDbRow = CandidateDbRow & {
+  title: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  p31: unknown;
+};
+
+type ValidatedEventInput = {
+  id: string;
+  title: string;
+  year: number;
+  lat: number | null;
+  lon: number | null;
+};
+
+type BatchAcceptedEvent = {
+  id: string;
+  qid: string;
+  title: string;
+  year: number;
+  lat: number;
+  lon: number;
+  mixClass: CertifiedMixClass;
+};
+
+type CandidateRuleOutcome =
+  | { ok: true; detail: CertifiedRowDetail; accepted: BatchAcceptedEvent }
+  | { ok: false; qid: string; reason: string; matchedEventId?: string; matchedBatchQid?: string };
+
+function p31Array(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((row): row is string => typeof row === "string") : [];
+}
+
+function acceptedFromDetail(detail: CertifiedRowDetail): BatchAcceptedEvent {
+  return {
+    id: detail.id,
+    qid: detail.qid,
+    title: detail.title,
+    year: detail.year,
+    lat: detail.coords.lat,
+    lon: detail.coords.lon,
+    mixClass: detail.mixClass,
+  };
+}
+
+export async function loadValidatedEvents(pool: Pool): Promise<ValidatedEventInput[]> {
+  const rows = await pool.query<{
+    id: string;
+    title: string | null;
+    event_year: number | null;
+    latitude: number | null;
+    longitude: number | null;
+  }>(
+    `SELECT e.id,e.title,e.event_year,l.latitude,l.longitude
+     FROM public.events e
+     LEFT JOIN public.locations l ON l.event_id=e.id
+     WHERE e.status='validated'
+     ORDER BY e.id`
+  );
+  return rows.rows
+    .filter((row): row is typeof row & { title: string; event_year: number } => Boolean(row.title) && row.event_year != null)
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      year: row.event_year,
+      lat: row.latitude,
+      lon: row.longitude,
+    }));
+}
+
+type CandidatePreparation =
+  | { ok: true; detail: CertifiedRowDetail }
+  | { ok: false; qid: string; reason: string };
+
+async function prepareCandidateDetail(input: {
+  row: CandidateDbRow;
+  sourceUrls: readonly string[];
+  allowedDomains: readonly string[];
+  entityCache: Record<string, WdEntity>;
+  pageCache?: PageCache;
+  anchors: readonly CertifiedReferenceAnchor[];
+  anchorEvidence: Map<string, CertifiedFacts>;
+  exclusions: ReadonlyMap<string, string>;
+}): Promise<CandidatePreparation> {
+  const qid = input.row.wikidata_qid;
+  const exclusion = input.exclusions.get(qid);
+  if (exclusion) return { ok: false, qid, reason: `excluded_qid_${exclusion}` };
+
+  const cached = input.anchorEvidence.get(qid);
+  const facts = cached ?? await certifyQidFacts({
+    qid,
+    sourceUrls: input.sourceUrls,
+    allowedDomains: input.allowedDomains,
+    entityCache: input.entityCache,
+    pageCache: input.pageCache,
+  });
+  if (!facts.ok) return { ok: false, qid, reason: facts.reason };
+  const detail = buildRowDetail(input.row, facts, input.anchors);
+  if (!detail.ok) return { ok: false, qid, reason: detail.reason };
+  return { ok: true, detail };
+}
+
+function evaluatePreparedCandidate(input: {
+  preparation: CandidatePreparation;
+  validatedEvents: readonly ValidatedEventInput[];
+  acceptedBatch: readonly BatchAcceptedEvent[];
+}): CandidateRuleOutcome {
+  if (!input.preparation.ok) return input.preparation;
+  const detail = input.preparation.detail;
+  const qid = detail.qid;
+  const candidate = {
+    title: detail.title,
+    year: detail.year,
+    lat: detail.coords.lat,
+    lon: detail.coords.lon,
+  };
+  const validatedDuplicate = findDuplicateEvent(candidate, input.validatedEvents);
+  if (validatedDuplicate) {
+    return {
+      ok: false,
+      qid,
+      reason: `r9_duplicate_validated_${validatedDuplicate.reason}`,
+      matchedEventId: validatedDuplicate.event.id,
+    };
+  }
+  const batchDuplicate = findDuplicateEvent(candidate, input.acceptedBatch);
+  if (batchDuplicate) {
+    return {
+      ok: false,
+      qid,
+      reason: `r9_duplicate_batch_${batchDuplicate.reason}`,
+      matchedBatchQid: batchDuplicate.event.qid,
+    };
+  }
+  const mix = evaluateCertifiedMixCap([...input.acceptedBatch.map((row) => row.mixClass), detail.mixClass]);
+  if (!mix.ok) return { ok: false, qid, reason: `r10_${mix.reason}` };
+  return { ok: true, detail, accepted: acceptedFromDetail(detail) };
+}
+
 export async function certifyAnchors(input: {
   anchorConfig: AnchorConfig;
   allowedDomains: readonly string[];
   entityCache: Record<string, WdEntity>;
+  pageCache?: PageCache;
 }): Promise<{ anchors: CertifiedReferenceAnchor[]; failures: Array<{ qid: string; reason: string }>; evidence: Map<string, CertifiedFacts> }> {
   const anchors: CertifiedReferenceAnchor[] = [];
   const failures: Array<{ qid: string; reason: string }> = [];
   const evidence = new Map<string, CertifiedFacts>();
-  for (const entry of input.anchorConfig.anchors) {
-    const result = await certifyQidFacts({
-      qid: entry.qid,
-      sourceUrls: entry.sourceUrls,
-      allowedDomains: input.allowedDomains,
-      entityCache: input.entityCache,
-    });
+  const results = await mapWithConcurrency(input.anchorConfig.anchors, 3, (entry) => certifyQidFacts({
+    qid: entry.qid,
+    sourceUrls: entry.sourceUrls,
+    allowedDomains: input.allowedDomains,
+    entityCache: input.entityCache,
+    pageCache: input.pageCache,
+  }));
+  for (const [index, entry] of input.anchorConfig.anchors.entries()) {
+    const result = results[index];
     if (!result.ok) {
       failures.push({ qid: entry.qid, reason: result.reason });
       log(`[anchors] drop ${entry.qid} ${result.reason}`);
@@ -535,6 +745,7 @@ export function buildRowDetail(row: CandidateDbRow, facts: CertifiedFacts, ancho
     aiPrompt: prompts.aiPrompt,
     negativePrompt: prompts.negativePrompt,
     referenceAnchorCount: anchors.length,
+    mixClass: certifiedMixClassForP31(facts.fact.p31),
   };
 }
 
@@ -571,51 +782,88 @@ export function checksPatchFor(detail: CertifiedRowDetail): Record<string, unkno
       source_domain: new URL(detail.sourceUrl).hostname,
       passage_chars: detail.passage.length,
       reference_anchor_count: detail.referenceAnchorCount,
+      mix_class: detail.mixClass,
     },
   };
 }
 
+function certifiedRowParams(detail: CertifiedRowDetail): unknown[] {
+  return [
+    detail.id,
+    detail.title,
+    detail.description,
+    detail.aiPrompt,
+    detail.negativePrompt,
+    JSON.stringify(detail.hints),
+    detail.year,
+    detail.eventDate,
+    detail.precision,
+    detail.coords.lat,
+    detail.coords.lon,
+    detail.fact.coord_source,
+    detail.placeName,
+    detail.country,
+    detail.continent,
+    JSON.stringify(sourceCitationsFor(detail)),
+    JSON.stringify(checksPatchFor(detail)),
+  ];
+}
+
+const CERTIFIED_ROW_UPDATE_SQL = `UPDATE public.generation_candidates SET
+  status='narrated',
+  title=$2,
+  description=$3,
+  ai_prompt=$4,
+  negative_prompt=$5,
+  hints=$6::jsonb,
+  event_year=$7,
+  event_date=$8,
+  date_precision=$9,
+  latitude=$10,
+  longitude=$11,
+  coord_source=$12,
+  location_name=$13,
+  country=$14,
+  continent=$15,
+  source_citations=coalesce(source_citations,'{}'::jsonb) || $16::jsonb,
+  checks=coalesce(checks,'{}'::jsonb) || $17::jsonb,
+  updated_at=now()`;
+
 async function writeCertifiedRow(pool: Pool, detail: CertifiedRowDetail): Promise<number> {
   const result = await pool.query(
+    `${CERTIFIED_ROW_UPDATE_SQL}
+     WHERE id=$1 AND status IN ('new','rejected')`,
+    certifiedRowParams(detail)
+  );
+  return result.rowCount ?? 0;
+}
+
+async function writeRecertifiedRow(pool: Pool, detail: CertifiedRowDetail): Promise<number> {
+  const result = await pool.query(
+    `${CERTIFIED_ROW_UPDATE_SQL}
+     WHERE id=$1 AND checks->>'batch'=$18`,
+    [...certifiedRowParams(detail), CERTIFIED_BATCH]
+  );
+  return result.rowCount ?? 0;
+}
+
+async function rejectCertifiedRow(pool: Pool, id: string, reason: string): Promise<number> {
+  const checksPatch = {
+    batch: CERTIFIED_BATCH,
+    rules: CERTIFIED_RULES,
+    rejection_reason: reason,
+    certified: {
+      pass: false,
+      reason,
+    },
+  };
+  const result = await pool.query(
     `UPDATE public.generation_candidates SET
-       status='narrated',
-       title=$2,
-       description=$3,
-       ai_prompt=$4,
-       negative_prompt=$5,
-       hints=$6::jsonb,
-       event_year=$7,
-       event_date=$8,
-       date_precision=$9,
-       latitude=$10,
-       longitude=$11,
-       coord_source=$12,
-       location_name=$13,
-       country=$14,
-       continent=$15,
-       source_citations=coalesce(source_citations,'{}'::jsonb) || $16::jsonb,
-       checks=coalesce(checks,'{}'::jsonb) || $17::jsonb,
+       status='rejected',
+       checks=coalesce(checks,'{}'::jsonb) || $2::jsonb,
        updated_at=now()
-     WHERE id=$1 AND status='new'`,
-    [
-      detail.id,
-      detail.title,
-      detail.description,
-      detail.aiPrompt,
-      detail.negativePrompt,
-      JSON.stringify(detail.hints),
-      detail.year,
-      detail.eventDate,
-      detail.precision,
-      detail.coords.lat,
-      detail.coords.lon,
-      detail.fact.coord_source,
-      detail.placeName,
-      detail.country,
-      detail.continent,
-      JSON.stringify(sourceCitationsFor(detail)),
-      JSON.stringify(checksPatchFor(detail)),
-    ]
+     WHERE id=$1 AND checks->>'batch'=$3`,
+    [id, JSON.stringify(checksPatch), CERTIFIED_BATCH]
   );
   return result.rowCount ?? 0;
 }
@@ -627,82 +875,190 @@ function countDrop(dropCounts: Record<string, number>, reason: string): void {
 async function main(): Promise<void> {
   const flags = parseFlags();
   const write = flags.has("write");
+  const recertify = flags.has("recertify");
   const limit = Math.min(50, flagNumber(flags, "limit", 50));
-  const scanLimit = flagNumber(flags, "scan-limit", 120);
+  const scanLimit = flagNumber(flags, "scan-limit", 160);
   const outPath = typeof flags.get("out") === "string" ? String(flags.get("out")) : null;
   const sourceConfig = loadJson<SourceConfig>("scripts/generation/certified-sources.json");
   const anchorConfig = loadJson<AnchorConfig>("scripts/generation/reference-anchors.json");
   const allowedDomains = sourceConfig.allowlist.map((row) => row.domain);
+  const exclusions = new Map((sourceConfig.exclusions ?? []).map((row) => [row.qid, row.reason]));
   const entityCache: Record<string, WdEntity> = {};
+  const pageCache: PageCache = new Map();
   const pool = makePool();
   const dropCounts: Record<string, number> = {};
-  const written: CertifiedRowDetail[] = [];
-  const dropped: Array<{ qid: string; id?: string; reason: string }> = [];
+  const passing: CertifiedRowDetail[] = [];
+  const acceptedBatch: BatchAcceptedEvent[] = [];
+  const dropped: Array<{ qid: string; id?: string; reason: string; matched_event_id?: string; matched_batch_qid?: string }> = [];
+  let recertifiedPassed = 0;
+  let recertifiedRejected = 0;
   try {
-    const anchorResults = await certifyAnchors({ anchorConfig, allowedDomains, entityCache });
+    const anchorResults = await certifyAnchors({ anchorConfig, allowedDomains, entityCache, pageCache });
     if (anchorResults.anchors.length < 3) throw new Error(`certified_reference_anchors_${anchorResults.anchors.length}_below_3`);
+    const validatedEvents = await loadValidatedEvents(pool);
+    log(`[build] validated_events=${validatedEvents.length} exclusions=${exclusions.size} mode=${recertify ? "RECERTIFY" : "BUILD"}-${write ? "WRITE" : "DRY-RUN"}`);
+
+    const batchQids = new Set<string>();
+    const noteDrop = (row: CandidateDbRow, outcome: Extract<CandidateRuleOutcome, { ok: false }>): void => {
+      countDrop(dropCounts, outcome.reason);
+      dropped.push({
+        qid: outcome.qid,
+        id: row.id,
+        reason: outcome.reason,
+        matched_event_id: outcome.matchedEventId,
+        matched_batch_qid: outcome.matchedBatchQid,
+      });
+      const matched = outcome.matchedEventId ? ` matched_event=${outcome.matchedEventId}` : outcome.matchedBatchQid ? ` matched_batch_qid=${outcome.matchedBatchQid}` : "";
+      log(`[build] drop ${outcome.qid} ${outcome.reason}${matched}`);
+    };
+
+    if (recertify) {
+      const batchRows = await pool.query<CandidateDbRow>(
+        `SELECT id,status,wikidata_qid,wd_label,event_year,sitelinks
+         FROM public.generation_candidates
+         WHERE checks->>'batch'=$1
+         ORDER BY event_year NULLS LAST, wikidata_qid`,
+        [CERTIFIED_BATCH]
+      );
+      log(`[build] recertify_rows=${batchRows.rows.length}`);
+      for (const row of batchRows.rows) batchQids.add(row.wikidata_qid);
+      const preparations = await mapWithConcurrency(batchRows.rows, 4, (row) => prepareCandidateDetail({
+        row,
+        sourceUrls: sourceConfig.proposals[row.wikidata_qid] ?? [],
+        allowedDomains,
+        entityCache,
+        pageCache,
+        anchors: anchorResults.anchors,
+        anchorEvidence: anchorResults.evidence,
+        exclusions,
+      }));
+      for (const [index, row] of batchRows.rows.entries()) {
+        const outcome = evaluatePreparedCandidate({
+          preparation: preparations[index],
+          validatedEvents,
+          acceptedBatch,
+        });
+        if (!outcome.ok) {
+          recertifiedRejected += 1;
+          noteDrop(row, outcome);
+          if (write) {
+            const count = await rejectCertifiedRow(pool, row.id, outcome.reason);
+            if (count !== 1) throw new Error(`recertify_reject_write_failed_${row.wikidata_qid}`);
+          }
+          continue;
+        }
+        if (write) {
+          const count = await writeRecertifiedRow(pool, outcome.detail);
+          if (count !== 1) throw new Error(`recertify_pass_write_failed_${row.wikidata_qid}`);
+        }
+        recertifiedPassed += 1;
+        acceptedBatch.push(outcome.accepted);
+        passing.push(outcome.detail);
+        log(`[build] ok ${outcome.detail.qid} ${outcome.detail.title}`);
+      }
+    } else {
+      const existingRows = await pool.query<BatchDbRow>(
+        `SELECT id,status,wikidata_qid,wd_label,event_year,sitelinks,title,latitude,longitude,p31
+         FROM public.generation_candidates
+         WHERE checks->>'batch'=$1 AND status='narrated'
+         ORDER BY event_year NULLS LAST, wikidata_qid`,
+        [CERTIFIED_BATCH]
+      );
+      for (const row of existingRows.rows) {
+        batchQids.add(row.wikidata_qid);
+        if (!row.title || row.event_year == null || row.latitude == null || row.longitude == null) continue;
+        acceptedBatch.push({
+          id: row.id,
+          qid: row.wikidata_qid,
+          title: row.title,
+          year: row.event_year,
+          lat: row.latitude,
+          lon: row.longitude,
+          mixClass: certifiedMixClassForP31(p31Array(row.p31)),
+        });
+      }
+      log(`[build] existing_passing_rows=${acceptedBatch.length}`);
+    }
 
     const requestedIds = flagIds(flags, "candidate-ids");
     const proposalQids = Object.keys(sourceConfig.proposals);
     const qids = requestedIds.length ? requestedIds.filter((id) => /^Q\d+$/.test(id)) : proposalQids;
-    const dbRows = await pool.query<CandidateDbRow>(
-      `SELECT id,status,wikidata_qid,wd_label,event_year,sitelinks
-       FROM public.generation_candidates
-       WHERE status='new' AND wikidata_qid=ANY($1::text[])
-       ORDER BY sitelinks DESC NULLS LAST, event_year
-       LIMIT $2`,
-      [qids, scanLimit]
-    );
-    log(`[build] candidates=${dbRows.rows.length} target=${limit} mode=${write ? "WRITE" : "DRY-RUN"}`);
-
-    for (const row of dbRows.rows) {
-      if (written.length >= limit) break;
-      const qid = row.wikidata_qid;
-      let facts: CertificationResult;
-      const cached = anchorResults.evidence.get(qid);
-      if (cached) {
-        facts = cached;
-      } else {
-        facts = await certifyQidFacts({
-          qid,
-          sourceUrls: sourceConfig.proposals[qid] ?? [],
+    const fillQids = qids.filter((qid) => !batchQids.has(qid));
+    let candidateCount = 0;
+    if (acceptedBatch.length < limit && fillQids.length) {
+      const dbRows = await pool.query<CandidateDbRow & { p31: unknown }>(
+        `SELECT id,status,wikidata_qid,wd_label,event_year,sitelinks,p31
+         FROM public.generation_candidates
+         WHERE wikidata_qid=ANY($1::text[])
+           AND (status='new' OR (status='rejected' AND checks->>'batch' IS NULL))
+         ORDER BY sitelinks DESC NULLS LAST, event_year
+         LIMIT $2`,
+        [fillQids, scanLimit]
+      );
+      candidateCount = dbRows.rows.length;
+      const mixPriority = { other: 0, diplomatic: 1, conflict: 2 } as const;
+      const fillRows = dbRows.rows
+        .map((row, index) => ({ row, index, mixClass: certifiedMixClassForP31(p31Array(row.p31)) }))
+        .sort((a, b) => mixPriority[a.mixClass] - mixPriority[b.mixClass] || a.index - b.index)
+        .map(({ row }) => row);
+      log(`[build] fill_candidates=${dbRows.rows.length} target=${limit} accepted=${acceptedBatch.length}`);
+      for (let chunkStart = 0; chunkStart < fillRows.length && acceptedBatch.length < limit; chunkStart += 12) {
+        const chunk = fillRows.slice(chunkStart, chunkStart + 12);
+        const preparations = await mapWithConcurrency(chunk, 4, (row) => prepareCandidateDetail({
+          row,
+          sourceUrls: sourceConfig.proposals[row.wikidata_qid] ?? [],
           allowedDomains,
           entityCache,
-        });
-      }
-      if (!facts.ok) {
-        countDrop(dropCounts, facts.reason);
-        dropped.push({ qid, id: row.id, reason: facts.reason });
-        log(`[build] drop ${qid} ${facts.reason}`);
-        continue;
-      }
-      const detail = buildRowDetail(row, facts, anchorResults.anchors);
-      if (!detail.ok) {
-        countDrop(dropCounts, detail.reason);
-        dropped.push({ qid, id: row.id, reason: detail.reason });
-        log(`[build] drop ${qid} ${detail.reason}`);
-        continue;
-      }
-      if (write) {
-        const count = await writeCertifiedRow(pool, detail);
-        if (count !== 1) {
-          countDrop(dropCounts, "r8_db_row_not_written");
-          dropped.push({ qid, id: row.id, reason: "r8_db_row_not_written" });
-          log(`[build] drop ${qid} r8_db_row_not_written`);
-          continue;
+          pageCache,
+          anchors: anchorResults.anchors,
+          anchorEvidence: anchorResults.evidence,
+          exclusions,
+        }));
+        for (const [index, row] of chunk.entries()) {
+          if (acceptedBatch.length >= limit) break;
+          const outcome = evaluatePreparedCandidate({
+            preparation: preparations[index],
+            validatedEvents,
+            acceptedBatch,
+          });
+          if (!outcome.ok) {
+            noteDrop(row, outcome);
+            continue;
+          }
+          if (write) {
+            const count = await writeCertifiedRow(pool, outcome.detail);
+            if (count !== 1) {
+              countDrop(dropCounts, "r8_db_row_not_written");
+              dropped.push({ qid: outcome.detail.qid, id: row.id, reason: "r8_db_row_not_written" });
+              log(`[build] drop ${outcome.detail.qid} r8_db_row_not_written`);
+              continue;
+            }
+          }
+          acceptedBatch.push(outcome.accepted);
+          passing.push(outcome.detail);
+          log(`[build] ok ${outcome.detail.qid} ${outcome.detail.title}`);
         }
       }
-      written.push(detail);
-      log(`[build] ok ${qid} ${detail.title}`);
     }
 
+    const mixCounts = { conflict: 0, diplomatic: 0, other: 0 };
+    for (const row of acceptedBatch) mixCounts[row.mixClass] += 1;
+    const duplicatesFound = dropped.filter((row) => row.reason.startsWith("r9_duplicate_")).length;
     const report = {
       batch: CERTIFIED_BATCH,
       rules: CERTIFIED_RULES,
-      mode: write ? "write" : "dry-run",
+      mode: `${recertify ? "recertify-" : ""}${write ? "write" : "dry-run"}`,
       counts: {
-        written: write ? written.length : 0,
-        certified: written.length,
+        written: write ? passing.length : 0,
+        certified: passing.length,
+        accepted_batch: acceptedBatch.length,
+        fill_candidates: candidateCount,
+        recertified_passed: recertifiedPassed,
+        recertified_rejected: recertifiedRejected,
+        duplicates_found: duplicatesFound,
+        mix_conflict: mixCounts.conflict,
+        mix_diplomatic: mixCounts.diplomatic,
+        mix_other: mixCounts.other,
         dropped_total: dropped.length,
         dropped_by_reason: dropCounts,
         anchors_ok: anchorResults.anchors.length,
@@ -710,13 +1066,14 @@ async function main(): Promise<void> {
       },
       anchor_failures: anchorResults.failures,
       dropped,
-      rows: written.map((detail) => ({
+      rows: passing.map((detail) => ({
         id: detail.id,
         qid: detail.qid,
         title: detail.title,
         year: detail.year,
         place: detail.placeName,
         country: detail.country,
+        type: detail.mixClass,
         wikidata_url: detail.wikidataUrl,
         second_source_url: detail.sourceUrl,
         passage: detail.passage,
@@ -727,7 +1084,7 @@ async function main(): Promise<void> {
       })),
     };
     if (outPath) writeFileSync(outPath, JSON.stringify(report, null, 2));
-    log(`[build] done certified=${written.length} written=${write ? written.length : 0} dropped=${dropped.length}`);
+    log(`[build] done certified=${passing.length} accepted=${acceptedBatch.length} written=${write ? passing.length : 0} dropped=${dropped.length}`);
     console.log(`BUILD_REPORT_JSON ${JSON.stringify(report.counts)}`);
   } finally {
     await pool.end();
