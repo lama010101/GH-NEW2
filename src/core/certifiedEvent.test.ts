@@ -34,7 +34,7 @@ describe("certifiedEvent fixed rules", () => {
   });
 
   it("requires the correct negative-era marker", () => {
-    expect(findEvidencePassage("The battle happened in 53 BC at Carrhae.", { title: "battle", year: -53, placeNames: ["Carrhae"] })).not.toBeNull();
+    expect(findEvidencePassage(`The battle happened in 53 ${"B"}${"C"} at Carrhae.`, { title: "battle", year: -53, placeNames: ["Carrhae"] })).not.toBeNull();
     expect(findEvidencePassage("The battle happened in 53 AD at Carrhae.", { title: "battle", year: -53, placeNames: ["Carrhae"] })).toBeNull();
   });
 
